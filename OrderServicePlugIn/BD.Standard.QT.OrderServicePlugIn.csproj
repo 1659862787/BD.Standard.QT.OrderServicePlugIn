@@ -7,9 +7,9 @@
     <ProjectGuid>{AD55BA7B-2EF0-450C-A57A-CECC43FD2C4C}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>OrderServicePlugIn1</RootNamespace>
-    <AssemblyName>OrderServicePlugIn1</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <RootNamespace>BD.Standard.QT.OrderServicePlugIn</RootNamespace>
+    <AssemblyName>BD.Standard.QT.OrderServicePlugIn</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
     <TargetFrameworkProfile />
@@ -42,6 +42,10 @@
       <HintPath>E:\vs project\宽域\ZZB.Standard.OrderServicePlugIn\bin\Debug\Kingdee.BOS.App.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Kingdee.BOS.Contracts, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.Contracts.dll</HintPath>
+    </Reference>
     <Reference Include="Kingdee.BOS.Core">
       <HintPath>..\..\..\SqlServel\WebSite\bin\Kingdee.BOS.Core.dll</HintPath>
       <Private>False</Private>
@@ -52,6 +56,10 @@
     <Reference Include="Kingdee.BOS.ServiceHelper, Version=7.7.2217.16, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.ServiceHelper.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.K3.PLM.App.Core, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.K3.PLM.App.Core.dll</HintPath>
     </Reference>
     <Reference Include="Kingdee.K3.PLM.Business.PlugIn, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
@@ -81,6 +89,10 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.K3.PLM.Common.Framework.dll</HintPath>
     </Reference>
+    <Reference Include="Kingdee.K3.PLM.STD.Business.PlugIn, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.K3.PLM.STD.Business.PlugIn.dll</HintPath>
+    </Reference>
     <Reference Include="Kingdee.K3.PLM.STD.Common.BusinessEntity, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.K3.PLM.STD.Common.BusinessEntity.dll</HintPath>
@@ -94,10 +106,26 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="PushHelper.cs" />
-    <Compile Include="ECRBillFormPlugin.cs" />
+    <Compile Include="BOM\ChangeDynamicFromPlugin.cs" />
+    <Compile Include="BOM\EBOMBillListPlugin.cs" />
+    <Compile Include="CAD\CheckInForm.cs" />
+    <Compile Include="CAD\ImportForm.cs" />
+    <Compile Include="BOM\EBOMBillFromPlugin.cs" />
+    <Compile Include="Conversion\CreateORPRBillPlugin.cs" />
+    <Compile Include="Document\UploadOrBrowse.cs" />
+    <Compile Include="ECR-ECN\ECRBillListPlugin.cs" />
+    <Compile Include="Logger.cs" />
+    <Compile Include="ECR-ECN\PushHelper.cs" />
+    <Compile Include="ECR-ECN\ECRBillFormPlugin.cs" />
+    <Compile Include="Conversion\JoinQuery.cs" />
+    <Compile Include="RDSampling\PredictBillOperationPlugin.cs" />
+    <Compile Include="RDSampling\RDSamplingBillPlugin.cs" />
     <Compile Include="SaleOrder.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="SelectionList\SelectionListBillPlugins.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Document\QT_PluginConfig.sql" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

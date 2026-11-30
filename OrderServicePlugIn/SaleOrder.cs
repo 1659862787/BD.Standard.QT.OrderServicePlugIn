@@ -15,14 +15,12 @@ using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.ServiceHelper;
 using Kingdee.BOS.Util;
 
-namespace OrderServicePlugIn1
+namespace BD.Standard.QT.OrderServicePlugIn
 {
     [Kingdee.BOS.Util.HotUpdate]
     [Description("盘盈单【反写数量】列表插件")]
     public class PanYingDan : AbstractListPlugIn
     {
-
-
         public override void BarItemClick(BarItemClickEventArgs e)
         {
             base.BarItemClick(e);

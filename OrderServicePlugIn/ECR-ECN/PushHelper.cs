@@ -1,7 +1,9 @@
-﻿using Kingdee.BOS;
+﻿using BD.Standard.FOM.Program.Utils;
+using Kingdee.BOS;
 using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Core.Bill;
 using Kingdee.BOS.Core.DynamicForm;
+using Kingdee.BOS.Core.List;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.Resource;
 using Kingdee.K3.PLM.CFG.Common.BusinessEntity.Manager;
@@ -21,19 +23,26 @@ using System.Data;
 using System.Linq;
 using System.Text;
 
-namespace OrderServicePlugIn1
+namespace BD.Standard.QT.OrderServicePlugIn
 {
     public class PushHelper
     {
         public Context Context = null;
         public PLMContext PLMContext = null;
         public IBillView billView = null;
+        public IListView listView = null;
 
         public PushHelper(PLMContext plmContext, Context context, IBillView billView)
         {
             this.PLMContext = plmContext;
             this.Context = context;
             this.billView = billView;
+        }
+        public PushHelper(PLMContext plmContext, Context context, IListView listView) 
+        {
+            this.PLMContext = plmContext;
+            this.Context = context;
+            this.listView = listView;
         }
 
         /// <summary>
@@ -44,7 +53,7 @@ namespace OrderServicePlugIn1
         /// <param name="ECRUpdateSql"></param>
         /// <param name="ListEntryKeys"></param>
         /// <returns></returns>
-        public IOperationResult PushEcn(PLMContext ctx, DynamicObject ecr, StringBuilder ECRUpdateSql, List<long> ListEntryKeys)
+        public IOperationResult PushEcn(PLMContext ctx, DynamicObject ecr, StringBuilder ECRUpdateSql, Dictionary<long, string> ListEntryKeys)
         {
             return DoPushEcn(ctx, ecr, ECRUpdateSql, ListEntryKeys);
         }
@@ -60,22 +69,36 @@ namespace OrderServicePlugIn1
             // 此时 ecr 已裁剪为单组明细，直接使用全部行
             var entryIds = ((DynamicObjectCollection)ecr["ChangeObjectEntity"])
                 .Cast<DynamicObject>()
-                .Select(x => (long)x["Id"])
+                  .Select(x => new
+                  {
+                      Id = (long)x["Id"],
+                      Name = Convert.ToString(((DynamicObject)x["Assign1"])[0]) // 假设另一个字段叫 EntryName，且是字符串类型
+                  })
                 .ToList();
+            foreach (var item in entryIds)
+            {
+                
+            }
 
-            return DoPushEcn(ctx, ecr, null, entryIds);
+            Dictionary<long, string> dictionary = entryIds.ToDictionary(x => x.Id, x => x.Name); // 转换为字典，键为 Id，值为 Name
+
+            return DoPushEcn(ctx, ecr, null, dictionary);
         }
 
-        private IOperationResult DoPushEcn(PLMContext ctx, DynamicObject ecr, StringBuilder ECRUpdateSql, List<long> listEntryKeys)
+        private IOperationResult DoPushEcn(PLMContext ctx, DynamicObject ecr, StringBuilder ECRUpdateSql, Dictionary<long, string> dictionary)
         {
+
+            string Logpath = @"C:\import\" + DateTime.Now.ToString("yyyyMM");
+            Logger logger = new Logger(Logpath, DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
+
             if (ecr == null) return null;
 
             long ecrId = Convert.ToInt64(ecr["Id"]);
 
             // 🔍 关键：校验是否已存在关联 ECN
-            if (listEntryKeys != null && listEntryKeys.Count > 0)
+            if (dictionary != null && dictionary.Count > 0)
             {
-                if (!ExiesECN(listEntryKeys))
+                if (!ExiesECN(dictionary))
                 {
                     SaveOperationResult result = new SaveOperationResult();
                     result.IsSuccess = false;
@@ -116,18 +139,18 @@ namespace OrderServicePlugIn1
                 // 所以必须确保传入的 ecr 是“裁剪后”的（新逻辑）或“完整但只关心部分行”（旧逻辑）
                 CommonViewProxyManager.Instance.SetEntityRowsValue(commonViewProxy, policy.EntityMaps, emptyView, ecr);
 
-                // 如果是旧逻辑（传了 listEntryKeys），需要设置 FENTRYKEY
-                if (listEntryKeys != null && listEntryKeys.Count > 0)
+                // 如果是旧逻辑（传了 listEntryKeys），需要设置 FECRENTRY
+                if (dictionary != null && dictionary.Count > 0)
                 {
                     DynamicObjectCollection targetEntries = (DynamicObjectCollection)dataObject["ChangeObjectEntity"];
                     // 注意：targetEntries 的数量可能 ≠ listEntryKeys.Count（如果策略映射了更多字段）
                     // 更安全的做法：只处理前 N 行，或按 ID 匹配（但通常顺序一致）
-                    for (int i = 0; i < Math.Min(listEntryKeys.Count, targetEntries.Count); i++)
+                    for (int i = 0; i < Math.Min(dictionary.Count, targetEntries.Count); i++)
                     {
-                        targetEntries[i]["FENTRYKEY"] = listEntryKeys[i];
+                        targetEntries[i]["FECRENTRY"] = dictionary.Keys.ElementAt(i);
+                        targetEntries[i]["Assign1_ID"] = dictionary.Values.ElementAt(i);
                     }
                 }
-
                 AbstractFormOperation saveOp = emptyView.GetFormOperation("Save") as AbstractFormOperation;
                 if (saveOp == null)
                     throw new PLMException(0, ResManager.LoadKDString("没有找到相关保存的处理！", "120038000015757", SubSystemType.PLM));
@@ -159,6 +182,10 @@ namespace OrderServicePlugIn1
                         MessageType.Normal));
 
                     long chargeUserId = Convert.ToInt64(dataObject["ChargeUserId_Id"]);
+
+                    long[] longs = dictionary.Select(item => Convert.ToInt64(item.Value)).ToArray();
+
+
                     if (chargeUserId > 0)
                     {
                         // 可选：执行更新 SQL（如标记已下推）
@@ -169,25 +196,26 @@ namespace OrderServicePlugIn1
                         string content = string.Format(
                             ResManager.LoadKDString("{0} {1} 变更单", "120038000015760", SubSystemType.PLM),
                             dataObject["Code"], dataObject["Name"]);
-                        MessageSendManager.Instance.Send(ctx, title, content, Convert.ToInt64(dataObject["Id"]), title, new long[] { chargeUserId });
+                        MessageSendManager.Instance.Send(ctx, title, content, Convert.ToInt64(dataObject["Id"]), title, longs);
                     }
                 }
 
                 billView?.Refresh();
+                listView?.Refresh();
                 return operationResult;
             }
         }
 
-        private bool ExiesECN(List<long> ListEntryKeys)
+        private bool ExiesECN(Dictionary<long, string> dictionary)
         {
             StringBuilder stringBuilder = new StringBuilder();
-            foreach (long value in ListEntryKeys)
+            foreach (long key in dictionary.Keys)
             {
-                stringBuilder.Append(value);
+                stringBuilder.Append(key);
                 stringBuilder.Append(",");
             }
             stringBuilder.Remove(stringBuilder.Length - 1, 1);
-            string text = string.Format("SELECT  FENTRYKEY FROM T_PLM_STD_EC_ITEM WHERE FENTRYKEY IN({0}) AND FID IN(SELECT FID FROM T_PLM_PDM_BASE)", stringBuilder);
+            string text = string.Format("SELECT  FECRENTRY FROM T_PLM_STD_EC_ITEM WHERE FECRENTRY IN({0}) AND FID IN(SELECT FID FROM T_PLM_PDM_BASE)", stringBuilder);
             return DBUtils.ExecuteDynamicObject(Context, text, null, null, CommandType.Text, new SqlParam[0]).Count == 0;
         }
     }

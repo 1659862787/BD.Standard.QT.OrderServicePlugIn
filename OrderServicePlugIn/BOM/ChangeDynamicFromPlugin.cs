@@ -1,0 +1,47 @@
+﻿using Kingdee.BOS.App.Data;
+using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
+using Kingdee.BOS.Orm.DataEntity;
+using Kingdee.K3.PLM.Business.PlugIn;
+using Kingdee.K3.PLM.STD.Business.PlugIn.EngineeringChange;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+
+namespace BD.Standard.QT.OrderServicePlugIn.BOM
+{
+    [Kingdee.BOS.Util.HotUpdate]
+    [Description("相关变更动态表单插件")]
+    public class ChangeDynamicFromPlugin: RelatedChangePlugin
+    {
+        public override void AfterBindData(EventArgs e)
+        {
+            base.AfterBindData(e);
+
+            Kingdee.BOS.Core.DynamicForm.IDynamicFormView parentFormView = this.View.ParentFormView;
+
+
+            DynamicObjectCollection dys = this.View.Model.DataObject["Entity"] as DynamicObjectCollection;
+            if (dys.Count > 0)
+            {
+                foreach (var item in dys)
+                {
+                    string id = item["Base_Id"].ToString();
+                    string sql = $"select FDESCRIPTION from  T_PLM_STD_EC_ITEM where  fid={id}";
+                    DynamicObjectCollection dy = DBUtils.ExecuteDynamicObject(this.Context,sql);
+                    string FDESCRIPTION = string.Empty;
+                    if (dy.Count > 0)
+                    {
+                        List<string> list = dy.Where(m => !string.IsNullOrWhiteSpace(m["FDESCRIPTION"]?.ToString())).Select(m => m["FDESCRIPTION"].ToString()).ToList();
+                        FDESCRIPTION = string.Join(",", list);
+                    }
+                    item["F_QT_XGMS"]= FDESCRIPTION;
+                }
+
+            }
+            this.View.UpdateView("FEntity");
+        
+        }
+
+    }
+}
