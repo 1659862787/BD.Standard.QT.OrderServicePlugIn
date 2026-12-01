@@ -21,7 +21,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.BOM
             Logger logger = new Logger(@"C:\BdStandPlugin\ebom", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
             Kingdee.BOS.Core.DynamicForm.IDynamicFormView parentFormView = this.View.ParentFormView;
             object v = parentFormView.Model.DataObject["Id"];
-            logger.WriteLog("id:", v.ToString());
+            logger.WriteLog("id:"+ v.ToString());
 
 
             DynamicObjectCollection dys = this.View.Model.DataObject["Entity"] as DynamicObjectCollection;
