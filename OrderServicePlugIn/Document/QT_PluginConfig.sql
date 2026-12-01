@@ -18,6 +18,10 @@ as
 --@orprformid  ORPR单据表单ID，只有产品需求和临时子任务保存才会使用
 --@deleteOperation  删除ORPR类型 0：表头 1：明细
 
+--参数描述【纷享销客接口】
+--@formid  传 'Fxiaoke' 时返回纷享销客接口默认配置
+--OpenUserId 为接口操作人 openUserId（FSUID_ 开头），上线前替换为实际值
+
 
 begin
 --原始需求
@@ -59,5 +63,18 @@ if @formid='16200000000000000000D64846E43B0AE38'
 if @formid='1690000000000000000302CB9FC3A5B7E57'
 	begin
 		select 'F_QT_YFDY_DJT' FentryFormId,'F_QT_YFDY_BM' Field,'Upload' Upload,'Browse' [Browse] ,'BrowsePDF' Operationid
+	end
+--纷享销客接口默认配置
+if @formid='Fxiaoke'
+	begin
+		select
+			'FSAID_1326402' AppId,
+			'63592bc0a7e841d99802aeb9c60babbb' AppSecret,
+			'9DCEFF169F3F9A4B4358584A04692F86' PermanentCode,
+			'FSUID_xxxxxxxx' OpenUserId,
+			'https://open.fxiaoke.com' BaseUrl,
+			7 Days,
+			'NewOpportunityObj' ObjectApiName,
+			'_id,name,field_zSGw3__c,amount,sales_stage,sales_stage__r,sales_status,sales_status__r,customer_project_stage__c,customer_project_stage__c__r,owner,owner__r,account_id,account_id__r,close_date,life_status,record_type,last_modified_time,last_modified_by,create_time' Fields
 	end
 end
