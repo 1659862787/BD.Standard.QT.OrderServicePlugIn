@@ -1,4 +1,5 @@
-﻿using Kingdee.BOS.App.Data;
+﻿using BD.Standard.FOM.Program.Utils;
+using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.K3.PLM.Business.PlugIn;
@@ -17,8 +18,10 @@ namespace BD.Standard.QT.OrderServicePlugIn.BOM
         public override void AfterBindData(EventArgs e)
         {
             base.AfterBindData(e);
-
+            Logger logger = new Logger(@"C:\BdStandPlugin\ebom", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
             Kingdee.BOS.Core.DynamicForm.IDynamicFormView parentFormView = this.View.ParentFormView;
+            object v = parentFormView.Model.DataObject["Id"];
+            logger.WriteLog("id:", v.ToString());
 
 
             DynamicObjectCollection dys = this.View.Model.DataObject["Entity"] as DynamicObjectCollection;
