@@ -8,13 +8,14 @@ using Kingdee.K3.PLM.STD.Business.PlugIn.CAD;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Text;
 using System.Xml.Linq;
 
 namespace BD.Standard.QT.OrderServicePlugIn.CAD
 {
     [Kingdee.BOS.Util.HotUpdate]
-    [Description("PLM_CAD上传、检入按钮表单插件")]
+    [Description("PLM_CAD上传按钮表单插件")]
     public class ImportForm : CADImportForm
     {
         public override void BarItemClick(BarItemClickEventArgs e)
@@ -22,7 +23,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
             base.BarItemClick(e);
             try
             {
-                if (e.BarItemKey.EqualsIgnoreCase("tbUpLoadFile")|| e.BarItemKey.EqualsIgnoreCase("tbCheckIn"))
+                if (e.BarItemKey.EqualsIgnoreCase("tbUpLoadFile"))
                 {
                     Logger logger = new Logger(@"C:\BdStandPlugin\CAD", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
 
