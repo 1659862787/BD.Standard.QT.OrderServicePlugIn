@@ -2,12 +2,14 @@
 using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
 using Kingdee.BOS.Orm.DataEntity;
+using Kingdee.BOS.Util;
 using Kingdee.K3.PLM.Business.PlugIn;
 using Kingdee.K3.PLM.STD.Business.PlugIn.EngineeringChange;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Security.Cryptography;
 
 namespace BD.Standard.QT.OrderServicePlugIn.BOM
 {
@@ -18,11 +20,16 @@ namespace BD.Standard.QT.OrderServicePlugIn.BOM
         public override void AfterBindData(EventArgs e)
         {
             base.AfterBindData(e);
+            //plm_param_Platform_TempObjectId
             Logger logger = new Logger(@"C:\BdStandPlugin\ebom", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
             Kingdee.BOS.Core.DynamicForm.IDynamicFormView parentFormView = this.View.ParentFormView;
-            object v = parentFormView.Model.DataObject["Id"];
-            logger.WriteLog("id:"+ v.ToString());
-
+            string fid = Convert.ToString(parentFormView.Model.OpenParameter.GetCustomParameter("plm_param_Platform_TempObjectId",true));
+            if(fid.IsNullOrEmptyOrWhiteSpace())
+            {
+                fid = "0";
+            }
+            logger.WriteLog("plm_param_Platform_TempObjectId:" + Math.Abs(Convert.ToInt64(fid)).ToString());
+            long objectid = Math.Abs(Convert.ToInt64(fid));
 
             DynamicObjectCollection dys = this.View.Model.DataObject["Entity"] as DynamicObjectCollection;
             if (dys.Count > 0)
