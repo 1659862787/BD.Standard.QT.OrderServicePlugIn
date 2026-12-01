@@ -7,8 +7,8 @@
     <ProjectGuid>{AD55BA7B-2EF0-450C-A57A-CECC43FD2C4C}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>BD.Standard.QT.OrderServicePlugIn</RootNamespace>
-    <AssemblyName>BD.Standard.QT.OrderServicePlugIn</AssemblyName>
+    <RootNamespace>BD.Standard.QT.OrderServicePlugIn73</RootNamespace>
+    <AssemblyName>BD.Standard.QT.OrderServicePlugIn73</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
@@ -108,7 +108,6 @@
   <ItemGroup>
     <Compile Include="BOM\ChangeDynamicFromPlugin.cs" />
     <Compile Include="BOM\EBOMBillListPlugin.cs" />
-    <Compile Include="CAD\CheckInForm.cs" />
     <Compile Include="CAD\ImportForm.cs" />
     <Compile Include="BOM\EBOMBillFromPlugin.cs" />
     <Compile Include="Conversion\CreateORPRBillPlugin.cs" />
