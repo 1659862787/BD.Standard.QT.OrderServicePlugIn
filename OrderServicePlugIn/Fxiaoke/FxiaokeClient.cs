@@ -7,7 +7,8 @@ using System.Text;
 namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 {
     /// <summary>
-    /// 纷享销客开放平台客户端：取 corpAccessToken → 分页查询对象数据。
+    /// 纷享销客开放平台客户端：取 accessToken → 分页查询对象数据。
+    /// 鉴权方式为请求头 authorization(Bearer) + x-fs-ea + x-fs-userid。
     /// 不解析返回内容，直接把各页原始响应拼成字符串返回。
     /// </summary>
     public class FxiaokeClient
@@ -23,7 +24,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         private readonly FxiaokeConfig _config;
         private readonly object _tokenLock = new object();
         private string _token;
-        private string _corpId;
         private DateTime _tokenExpireUtc = DateTime.MinValue;
 
         static FxiaokeClient()
@@ -62,9 +62,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         private string QueryPage(DateTimeOffset sinceUtc, int offset)
         {
             const string apiPath = "/cgi/crm/v2/data/query";
-            string token;
-            string corpId = GetToken(out token);
-            string response = Post(apiPath, BuildQueryBody(token, corpId, sinceUtc, offset));
+            string token = GetToken();
+            string response = PostQuery(GetQueryBody(sinceUtc, offset), token);
 
             // 令牌失效时刷新一次再重试
             if (!IsOk(response) && IsTokenInvalid(response))
@@ -74,21 +73,19 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     RefreshTokenLocked();
                 }
 
-                corpId = GetToken(out token);
-                response = Post(apiPath, BuildQueryBody(token, corpId, sinceUtc, offset));
+                response = PostQuery(GetQueryBody(sinceUtc, offset), GetToken());
             }
 
             return response;
         }
 
-        private string GetToken(out string token)
+        private string GetToken()
         {
             lock (_tokenLock)
             {
                 if (string.IsNullOrEmpty(_token) || DateTime.UtcNow >= _tokenExpireUtc)
                     RefreshTokenLocked();
-                token = _token;
-                return _corpId;
+                return _token;
             }
         }
 
@@ -97,31 +94,29 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             string body = "{"
                 + "\"appId\":\"" + _config.AppId + "\","
                 + "\"appSecret\":\"" + _config.AppSecret + "\","
-                + "\"permanentCode\":\"" + _config.PermanentCode + "\""
+                + "\"permanentCode\":\"" + _config.PermanentCode + "\","
+                + "\"grantType\":\"app_secret\""
                 + "}";
 
-            string response = Post("/cgi/corpAccessToken/get/V2", body);
-            EnsureOk(response, "获取 corpAccessToken");
+            string response = Post("/oauth2.0/token", body, null);
+            _token = ExtractString(response, "accessToken");
+            if (string.IsNullOrEmpty(_token))
+                throw new Exception("纷享销客取 accessToken 失败：" + response);
 
-            _token = ExtractString(response, "corpAccessToken");
-            _corpId = ExtractString(response, "corpId");
             int expiresIn = ExtractInt(response, "expiresIn", 7200);
             // 提前 5 分钟过期，避免边界时间拿到即将失效的 token
             _tokenExpireUtc = DateTime.UtcNow.AddSeconds(Math.Max(60, expiresIn - 300));
-
-            if (string.IsNullOrEmpty(_token) || string.IsNullOrEmpty(_corpId))
-                throw new Exception("获取 corpAccessToken 返回为空：" + response);
         }
 
-        private string BuildQueryBody(string token, string corpId, DateTimeOffset sinceUtc, int offset)
+        private string GetQueryBody(DateTimeOffset sinceUtc, int offset)
         {
             long sinceMs = sinceUtc.ToUnixTimeMilliseconds();
 
             return "{"
-                + "\"corpAccessToken\":\"" + token + "\","
-                + "\"corpId\":\"" + corpId + "\","
-                + "\"currentOpenUserId\":\"" + _config.OpenUserId + "\","
+                + "\"returnTotalNum\":1,"
+                + "\"includeNull\":false,"
                 + "\"data\":{"
+                + "\"find_explicit_total_num\":true,"
                 + "\"dataObjectApiName\":\"" + _config.ObjectApiName + "\","
                 + "\"search_query_info\":{"
                 + "\"offset\":" + offset.ToString(CultureInfo.InvariantCulture) + ","
@@ -133,7 +128,19 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 + "}}}";
         }
 
-        private string Post(string apiPath, string body)
+        private string PostQuery(string body, string token)
+        {
+            string[] headers =
+            {
+                "authorization", "Bearer " + token,
+                "x-fs-ea", _config.Ea,
+                "x-fs-userid", _config.EmployeeId
+            };
+            return Post("/cgi/crm/v2/data/query", body, headers);
+        }
+
+        /// <summary>headers 为偶数个键值对：name, value, name, value ...</summary>
+        private string Post(string apiPath, string body, string[] headers)
         {
             string url = _config.BaseUrl.TrimEnd('/') + apiPath
                          + (apiPath.IndexOf('?') >= 0 ? "&" : "?")
@@ -147,6 +154,14 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             request.Timeout = TimeoutMs;
             request.ReadWriteTimeout = TimeoutMs;
             request.ServicePoint.Expect100Continue = false;
+
+            if (headers != null)
+            {
+                for (int i = 0; i + 1 < headers.Length; i += 2)
+                {
+                    request.Headers[headers[i]] = headers[i + 1];
+                }
+            }
 
             byte[] data = Encoding.UTF8.GetBytes(body);
             request.ContentLength = data.Length;
@@ -188,14 +203,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         {
             return response != null
                    && (response.IndexOf("\"errorCode\":10001", StringComparison.Ordinal) >= 0
-                       || response.IndexOf("corpAccessToken", StringComparison.OrdinalIgnoreCase) >= 0
                        || response.IndexOf("accessToken", StringComparison.OrdinalIgnoreCase) >= 0);
-        }
-
-        private static void EnsureOk(string response, string action)
-        {
-            if (!IsOk(response))
-                throw new Exception(action + " 失败：" + response);
         }
 
         /// <summary>不解析结构，只数本页记录条数（依赖返回字段里包含 create_time）</summary>

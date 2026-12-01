@@ -18,8 +18,11 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         public string AppSecret { get; set; }
         public string PermanentCode { get; set; }
 
-        /// <summary>接口操作人 openUserId，决定接口按谁的数据权限返回</summary>
-        public string OpenUserId { get; set; }
+        /// <summary>企业账号，如 836455_sandbox（传纯数字会报 10008）</summary>
+        public string Ea { get; set; }
+
+        /// <summary>员工ID（人员 → 账号信息里的员工ID，不是手机号/工号）</summary>
+        public string EmployeeId { get; set; }
 
         public string BaseUrl { get; set; }
 
@@ -29,7 +32,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         /// <summary>对象 apiName，项目 = NewOpportunityObj</summary>
         public string ObjectApiName { get; set; }
 
-        /// <summary>返回字段，逗号分隔</summary>
+        /// <summary>返回字段，逗号分隔（必须包含 create_time，翻页靠它计数）</summary>
         public string Fields { get; set; }
 
         public static FxiaokeConfig Load(Context ctx, string key = ConfigKey)
@@ -45,7 +48,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 AppId = Convert.ToString(row["AppId"]),
                 AppSecret = Convert.ToString(row["AppSecret"]),
                 PermanentCode = Convert.ToString(row["PermanentCode"]),
-                OpenUserId = Convert.ToString(row["OpenUserId"]),
+                Ea = Convert.ToString(row["Ea"]),
+                EmployeeId = Convert.ToString(row["EmployeeId"]),
                 BaseUrl = Convert.ToString(row["BaseUrl"]),
                 Days = ToInt(row["Days"], 7),
                 ObjectApiName = Convert.ToString(row["ObjectApiName"]),
@@ -58,10 +62,11 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             if (string.IsNullOrWhiteSpace(config.AppId)
                 || string.IsNullOrWhiteSpace(config.AppSecret)
                 || string.IsNullOrWhiteSpace(config.PermanentCode)
-                || string.IsNullOrWhiteSpace(config.OpenUserId)
+                || string.IsNullOrWhiteSpace(config.Ea)
+                || string.IsNullOrWhiteSpace(config.EmployeeId)
                 || string.IsNullOrWhiteSpace(config.Fields))
             {
-                throw new Exception("纷享销客配置不完整，AppId / AppSecret / PermanentCode / OpenUserId / Fields 均不能为空");
+                throw new Exception("纷享销客配置不完整，AppId / AppSecret / PermanentCode / Ea / EmployeeId / Fields 均不能为空");
             }
 
             return config;

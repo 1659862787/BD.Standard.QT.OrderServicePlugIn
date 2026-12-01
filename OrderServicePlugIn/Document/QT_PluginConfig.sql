@@ -20,7 +20,8 @@ as
 
 --参数描述【纷享销客接口】
 --@formid  传 'Fxiaoke' 时返回纷享销客接口默认配置
---OpenUserId 为接口操作人 openUserId（FSUID_ 开头），上线前替换为实际值
+--@Ea  企业账号（如 836455_sandbox，传纯数字会报 10008）
+--@EmployeeId  员工ID（人员 → 账号信息里的员工ID，不是手机号/工号）
 
 
 begin
@@ -71,7 +72,8 @@ if @formid='Fxiaoke'
 			'FSAID_1326402' AppId,
 			'63592bc0a7e841d99802aeb9c60babbb' AppSecret,
 			'9DCEFF169F3F9A4B4358584A04692F86' PermanentCode,
-			'FSUID_xxxxxxxx' OpenUserId,
+			'836455_sandbox' Ea,
+			'1000' EmployeeId,
 			'https://open.fxiaoke.com' BaseUrl,
 			7 Days,
 			'NewOpportunityObj' ObjectApiName,
