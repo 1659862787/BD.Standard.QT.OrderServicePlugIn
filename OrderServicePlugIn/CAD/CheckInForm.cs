@@ -1,6 +1,7 @@
 ﻿using BD.Standard.FOM.Program.Utils;
 using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
+using Kingdee.BOS.Core.DynamicForm.PlugIn.ControlModel;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.Util;
 using Kingdee.K3.PLM.Common.Core.Common;
@@ -27,10 +28,12 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
                 {
                     Logger logger = new Logger(@"C:\BdStandPlugin\CAD", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
 
+
                     DynamicObjectCollection asType = Model.DataObject[ENTITY_NAME].GetAsType<DynamicObjectCollection>();
                     bool isCheck = false;
                     if (asType.Count > 0)
                     {
+                        int seq=0;
                         foreach (var item in asType)
                         {
                             string partNo = item["AI_FPartNo"] is null ? string.Empty : item["AI_FPartNo"].ToString();
@@ -40,24 +43,23 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
                                 if (dy.Count == 0)
                                 {
                                     isCheck = true;
-                                    item["FileState"] = "编码:" + partNo + "在PLM中不存在，请检查!";
-                                    item["FileState"] = Color.Red;
+                                    View.Model.SetValue("FFileState", "编码:" + partNo + "在PLM中不存在，请检查!", seq);
+                                    View.GetControl<EntryGrid>(ENTITY_NAME).SetForecolor("FFileState", "#FF0000", seq);
                                 }
                             }
                             else
                             {
                                 isCheck = true;
-                                item["FileState"] = "物料编码为空，请在文件属性中维护!";
-                                item["FileState"] = Color.Red;
+                                View.Model.SetValue("FFileState", "物料编码为空，请在文件属性中维护!", seq);
+                                View.GetControl<EntryGrid>(ENTITY_NAME).SetForecolor("FFileState", "#FF0000", seq);
                             }
+                            seq++;
                         }
                     }
-                    this.View.UpdateView(ENTITY_NAME);
                     if (isCheck)
                     {
                         e.Cancel = true;
                         this.View.ShowErrMessage("明细中物料编码在PLM中不存在或明细物料编码为空，请检查!");
-                        //throw new Exception("以下编码在PLM中不存在，请检查：" + sb.ToString());
                     }
                 }
             }
