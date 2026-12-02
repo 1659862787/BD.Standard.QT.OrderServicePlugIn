@@ -35,7 +35,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
                 // 用配置里的 Fields 做全量解析，结果用 string 接收
                 string parsed = HandleResult(ctx, result, config.Fields);
-                logger.WriteLog("解析结果：" + parsed);
+               
             }
             catch (Exception ex)
             {
