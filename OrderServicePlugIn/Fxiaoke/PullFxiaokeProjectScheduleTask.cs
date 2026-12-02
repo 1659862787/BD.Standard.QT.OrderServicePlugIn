@@ -3,7 +3,10 @@ using Kingdee.BOS;
 using Kingdee.BOS.App;
 using Kingdee.BOS.Contracts;
 using Kingdee.BOS.Core;
+using Kingdee.BOS.Core.Bill;
+using Kingdee.BOS.Core.DynamicForm;
 using Kingdee.BOS.Core.Metadata;
+using Kingdee.BOS.Core.Metadata.FormElement;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.ServiceHelper;
 using Newtonsoft.Json;
@@ -19,7 +22,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
     [Description("纷享销客项目数据拉取")]
     /// <summary>
     /// 执行计划：拉取纷享销客最近 N 天内有修改的项目数据。
-    /// 注册类名：BD.Standard.QT.OrderServicePlugIn.Fxiaoke.PullFxiaokeProjectScheduleTask,BD.Standard.QT.OrderServicePlugIn
+    /// 注册类名：BD.Standard.QT.OrderServicePlugIn.Fxiaoke.PullFxiaokeProjectScheduleTask,BD.Standard.QT.OrderServicePlugIn87
     /// 配置读取自存储过程 QT_PluginConfig，参数 'Fxiaoke'。
     /// </summary>
     public class PullFxiaokeProjectScheduleTask : IScheduleService
@@ -135,6 +138,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     string lock_status__r = ToText(data["lock_status__r"]); // 状态（锁定状态，显示值）
                     logger.WriteLog("锁定状态（显示值） lock_status__r=" + lock_status__r);
 
+                    CreateBill(ctx,logger, name, field_WUea0__c__r);
 
                 }
             }
@@ -143,10 +147,10 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         }
 
 
-        private void CreateBill(Context ctx, Logger logger,string fid, string fsrcid, string orprformid)
+        private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r)
         {
             var saveSrv = ServiceHelper.GetService<ISaveService>();
-            FormMetadata meta = MetaDataServiceHelper.Load(ctx, orprformid) as FormMetadata;
+            FormMetadata meta = MetaDataServiceHelper.Load(ctx, "1080300000000000000D758E38AAE57AEA4") as FormMetadata;
             DynamicObject model = (DynamicObject)meta.BusinessInfo.GetDynamicObjectType().CreateInstance();
             var datas = new List<DynamicObject>();
             if (meta == null)
@@ -160,15 +164,21 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 return;
             }
             model["CreateOrgId_Id"] = 1;
-            model["CategoryID_Id"] = Convert.ToInt64(orprformid.Substring(0, 19));
-           // model["CREATORID_Id"] = ;
-            model["Icon"] = "T:" + orprformid.Substring(0, 19) + ",G:aj";
-            model["VerNO"] = "A 0";
-            model["LifeCircleStage"] = "AJ";
+            model["CategoryID_Id"] = Convert.ToInt64("1080300000000000000D758E38AAE57AEA4".Substring(0, 19));
+            model["CREATORID_Id"] = ctx.UserId;
+            //model["Icon"] = "T:" + "1080300000000000000D758E38AAE57AEA4".Substring(0, 19) + ",G:aj";
+            model["ResDir_Id"] = 3226656;
+            model["CalendarId_Id"] = 3257420;
+            model["PRJSTATUS"] = "1";
+            model["PRJSOURCE"] = "4";
+            model["DURATIONUNIT"] = "1";
+            model["LIFECIRCLESTAGE"] = "AN";
 
-            model["Code"] = fsrcid;
-            model["Name"] = fsrcid;
-            model["MainRelation_Id"] = fsrcid;
+            
+
+            model["Code"] = name;
+            model["Name"] = name;
+            model["F_QT_WB1"] = "kehu1";
 
 
             datas.Add(model);
