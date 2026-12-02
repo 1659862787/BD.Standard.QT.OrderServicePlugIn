@@ -86,53 +86,53 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 {
                     StringBuilder sb = new StringBuilder();
                     JObject data = JObject.Parse(record.ToString());
-                    string _id = data["_id"].ToString(); // 主键
+                    string _id = ToText(data["_id"]); // 主键
                     logger.WriteLog("主键 _id=" + _id);
-                    string name = data["name"].ToString(); //   
+                    string name = ToText(data["name"]); //   
                     logger.WriteLog("项目名称 name=" + name);
-                    string field_WUea0__c__r = data["field_WUea0__c__r"].ToString(); // 客户
+                    string field_WUea0__c__r = ToText(data["field_WUea0__c__r"]); // 客户
                     logger.WriteLog("客户 field_WUea0__c__r=" + field_WUea0__c__r);
-                    string owner = data["owner"].ToString(); // 负责人
+                    string owner = ToText(data["owner"]); // 负责人
                     logger.WriteLog("负责人 owner=" + owner);
-                    string owner__r = data["owner__r"].ToString(); // 负责人（显示值）
+                    string owner__r = ToText(data["owner__r"]); // 负责人（显示值）
                     logger.WriteLog("负责人（显示值） owner__r=" + owner__r);
-                    string field_zSGw3__c = data["field_zSGw3__c"].ToString(); // 项目编号
+                    string field_zSGw3__c = ToText(data["field_zSGw3__c"]); // 项目编号
                     logger.WriteLog("项目编号 field_zSGw3__c=" + field_zSGw3__c);
-                    string field_7w1z8__c__r = data["field_7w1z8__c__r"].ToString(); // 项目一级行业
+                    string field_7w1z8__c__r = ToText(data["field_7w1z8__c__r"]); // 项目一级行业
                     logger.WriteLog("项目一级行业 field_7w1z8__c__r=" + field_7w1z8__c__r);
-                    string field_wG4r2__c__r = data["field_wG4r2__c__r"].ToString(); // 项目二级行业
+                    string field_wG4r2__c__r = ToText(data["field_wG4r2__c__r"]); // 项目二级行业
                     logger.WriteLog("项目二级行业 field_wG4r2__c__r=" + field_wG4r2__c__r);
-                    string product_category_1__c__r = data["product_category_1__c__r"].ToString(); // 产品类别
+                    string product_category_1__c__r = ToText(data["product_category_1__c__r"]); // 产品类别
                     logger.WriteLog("产品类别 product_category_1__c__r=" + product_category_1__c__r);
-                    string field_0nfko__c = data["field_0nfko__c"].ToString(); // 项目概况
+                    string field_0nfko__c = ToText(data["field_0nfko__c"]); // 项目概况
                     logger.WriteLog("项目概况 field_0nfko__c=" + field_0nfko__c);
-                    string related_end_customer__c__r = data["related_end_customer__c__r"].ToString(); // 关联终端客户
+                    string related_end_customer__c__r = ToText(data["related_end_customer__c__r"]); // 关联终端客户
                     logger.WriteLog("关联终端客户 related_end_customer__c__r=" + related_end_customer__c__r);
-                    string solution_level__c = data["solution_level__c"].ToString(); // 解决方案等级
+                    string solution_level__c = ToText(data["solution_level__c"]); // 解决方案等级
                     logger.WriteLog("解决方案等级 solution_level__c=" + solution_level__c);
-                    string solution_level__c__r = data["solution_level__c__r"].ToString(); // 解决方案等级（显示值）
+                    string solution_level__c__r = ToText(data["solution_level__c__r"]); // 解决方案等级（显示值）
                     logger.WriteLog("解决方案等级（显示值） solution_level__c__r=" + solution_level__c__r);
-                    string field_AsAya__c = data["field_AsAya__c"].ToString(); // 技术人员-A
+                    string field_AsAya__c = ToText(data["field_AsAya__c"]); // 技术人员-A
                     logger.WriteLog("技术人员-A field_AsAya__c=" + field_AsAya__c);
-                    string field_501TK__c = data["field_501TK__c"].ToString(); // 技术人员-B
+                    string field_501TK__c = ToText(data["field_501TK__c"]); // 技术人员-B
                     logger.WriteLog("技术人员-B field_501TK__c=" + field_501TK__c);
-                    string field_9Z36r__c = data["field_9Z36r__c"].ToString(); // 技术人员-C
+                    string field_9Z36r__c = ToText(data["field_9Z36r__c"]); // 技术人员-C
                     logger.WriteLog("技术人员-C field_9Z36r__c=" + field_9Z36r__c);
-                    string field_GLn54__c__r = data["field_GLn54__c__r"].ToString(); // 是否需要技术支持
+                    string field_GLn54__c__r = ToText(data["field_GLn54__c__r"]); // 是否需要技术支持
                     logger.WriteLog("是否需要技术支持 field_GLn54__c__r=" + field_GLn54__c__r);
-                    string estimated_solution_process__c = data["estimated_solution_process__c"].ToString(); // 预计处理方案时间
+                    string estimated_solution_process__c = ToText(data["estimated_solution_process__c"]); // 预计处理方案时间
                     logger.WriteLog("预计处理方案时间 estimated_solution_process__c=" + estimated_solution_process__c);
-                    string last_modified_time = data["last_modified_time"].ToString(); // 修改时间
+                    string last_modified_time = ToText(data["last_modified_time"]); // 修改时间
                     logger.WriteLog("修改时间 last_modified_time=" + last_modified_time);
-                    string create_time = data["create_time"].ToString(); // 创建时间
+                    string create_time = ToText(data["create_time"]); // 创建时间
                     logger.WriteLog("创建时间 create_time=" + create_time);
-                    string life_status__r = data["life_status__r"].ToString(); // 状态（生命状态）
+                    string life_status__r = ToText(data["life_status__r"]); // 状态（生命状态）
                     logger.WriteLog("生命状态 life_status__r=" + life_status__r);
-                    string sales_status__r = data["sales_status__r"].ToString(); // 状态（阶段状态）
+                    string sales_status__r = ToText(data["sales_status__r"]); // 状态（阶段状态）
                     logger.WriteLog("阶段状态 sales_status__r=" + sales_status__r);
-                    string lock_status = data["lock_status"].ToString(); // 状态（锁定状态）
+                    string lock_status = ToText(data["lock_status"]); // 状态（锁定状态）
                     logger.WriteLog("锁定状态 lock_status=" + lock_status);
-                    string lock_status__r = data["lock_status__r"].ToString(); // 状态（锁定状态，显示值）
+                    string lock_status__r = ToText(data["lock_status__r"]); // 状态（锁定状态，显示值）
                     logger.WriteLog("锁定状态（显示值） lock_status__r=" + lock_status__r);
 
 
@@ -188,83 +188,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         }
 
 
-
-
-
-
-
-
-
-        /// <summary>
-        /// 写一个字段：对象取内部 id / name 子字段（输出 field.id=... | field.name=...），
-        /// 数组逐元素扁平化后合并成一个值，标量直接输出 field=value。
-        /// </summary>
-        private static void AppendField(StringBuilder sb, string field, JToken value)
-        {
-            if (value == null || value.Type == JTokenType.Null)
-            {
-                AppendPair(sb, field, "");
-                return;
-            }
-
-            JObject obj = value as JObject;
-            if (obj != null)
-            {
-                JToken id = obj["id"];
-                JToken name = obj["name"];
-                if (id != null || name != null)
-                {
-                    if (id != null) AppendPair(sb, field + ".id", ToText(id));
-                    if (name != null) AppendPair(sb, field + ".name", ToText(name));
-                    return;
-                }
-
-                // 没有 id / name 的对象，退化为紧凑 JSON，避免丢数据
-                AppendPair(sb, field, obj.ToString(Formatting.None));
-                return;
-            }
-
-            JArray array = value as JArray;
-            if (array != null)
-            {
-                StringBuilder joined = new StringBuilder();
-                foreach (JToken item in array)
-                {
-                    if (joined.Length > 0) joined.Append(',');
-                    joined.Append(ToFlatText(item));
-                }
-                AppendPair(sb, field, joined.ToString());
-                return;
-            }
-
-            AppendPair(sb, field, ToText(value));
-        }
-
-        private static void AppendPair(StringBuilder sb, string name, string value)
-        {
-            if (sb.Length > 0) sb.Append(" | ");
-            sb.Append(name).Append('=').Append(value);
-        }
-
-        /// <summary>数组元素取显示文本：对象优先 name，其次 id，都没有则取紧凑 JSON。</summary>
-        private static string ToFlatText(JToken value)
-        {
-            if (value == null || value.Type == JTokenType.Null) return "";
-
-            JObject obj = value as JObject;
-            if (obj != null)
-            {
-                string name = ToText(obj["name"]);
-                if (!string.IsNullOrEmpty(name)) return name;
-
-                string id = ToText(obj["id"]);
-                if (!string.IsNullOrEmpty(id)) return id;
-
-                return obj.ToString(Formatting.None);
-            }
-
-            return ToText(value);
-        }
 
         /// <summary>字段值统一转成字符串：标量取值本身，对象/数组取紧凑 JSON，空值返回空串。</summary>
         private static string ToText(JToken value)
