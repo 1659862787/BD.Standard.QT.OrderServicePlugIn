@@ -7,8 +7,8 @@
     <ProjectGuid>{AD55BA7B-2EF0-450C-A57A-CECC43FD2C4C}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>BD.Standard.QT.OrderServicePlugIn</RootNamespace>
-    <AssemblyName>BD.Standard.QT.OrderServicePlugIn</AssemblyName>
+    <RootNamespace>BD.Standard.QT.OrderServicePlugIn1</RootNamespace>
+    <AssemblyName>BD.Standard.QT.OrderServicePlugIn1</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>

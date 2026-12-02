@@ -103,7 +103,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                         {
                             logger.WriteLog("写入明细行：" + item.Key + "，数量：" + item.Value);
                             this.View.Model.SetItemValueByID("F_QT_WL", item.Key, i);
-                            this.View.Model.SetValue("F_QT_XS", Convert.ToDecimal(item.Value), i);
+                            this.View.Model.SetValue("F_QT_SL", Convert.ToDecimal(item.Value), i);
                             i++;
                             
                         }
