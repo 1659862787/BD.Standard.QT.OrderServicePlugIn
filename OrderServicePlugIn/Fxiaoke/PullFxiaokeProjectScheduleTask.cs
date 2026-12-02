@@ -46,6 +46,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         /// <summary>
         /// 业务处理入口：按配置 Fields 全量解析每页 data.dataList，返回拼接后的字符串。
+        /// 标量字段输出 field=value；对象字段（如 owner__r）解析其中的 id / name 子字段，
+        /// 输出 field.id=... | field.name=...。
         /// </summary>
         /// <param name="fields">配置 Fields 串，逗号分隔，例如 " _id,name,owner,..."</param>
         protected virtual string HandleResult(Context ctx, string result, string fields)
@@ -67,7 +69,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 {
                     root = JObject.Parse(page);
                 }
-                catch (JsonException)
+                catch (JsonReaderException)
                 {
                     continue; // 非 JSON 行跳过
                 }
@@ -80,9 +82,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     StringBuilder sb = new StringBuilder();
                     foreach (string field in fieldList)
                     {
-                        JToken value = record[field];
-                        if (sb.Length > 0) sb.Append(" | ");
-                        sb.Append(field).Append('=').Append(ToText(value));
+                        AppendField(sb, field, record[field]);
                     }
 
                     if (output.Length > 0) output.AppendLine();
@@ -91,6 +91,77 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             }
 
             return output.ToString();
+        }
+
+        /// <summary>
+        /// 写一个字段：对象取内部 id / name 子字段（输出 field.id=... | field.name=...），
+        /// 数组逐元素扁平化后合并成一个值，标量直接输出 field=value。
+        /// </summary>
+        private static void AppendField(StringBuilder sb, string field, JToken value)
+        {
+            if (value == null || value.Type == JTokenType.Null)
+            {
+                AppendPair(sb, field, "");
+                return;
+            }
+
+            JObject obj = value as JObject;
+            if (obj != null)
+            {
+                JToken id = obj["id"];
+                JToken name = obj["name"];
+                if (id != null || name != null)
+                {
+                    if (id != null) AppendPair(sb, field + ".id", ToText(id));
+                    if (name != null) AppendPair(sb, field + ".name", ToText(name));
+                    return;
+                }
+
+                // 没有 id / name 的对象，退化为紧凑 JSON，避免丢数据
+                AppendPair(sb, field, obj.ToString(Formatting.None));
+                return;
+            }
+
+            JArray array = value as JArray;
+            if (array != null)
+            {
+                StringBuilder joined = new StringBuilder();
+                foreach (JToken item in array)
+                {
+                    if (joined.Length > 0) joined.Append(',');
+                    joined.Append(ToFlatText(item));
+                }
+                AppendPair(sb, field, joined.ToString());
+                return;
+            }
+
+            AppendPair(sb, field, ToText(value));
+        }
+
+        private static void AppendPair(StringBuilder sb, string name, string value)
+        {
+            if (sb.Length > 0) sb.Append(" | ");
+            sb.Append(name).Append('=').Append(value);
+        }
+
+        /// <summary>数组元素取显示文本：对象优先 name，其次 id，都没有则取紧凑 JSON。</summary>
+        private static string ToFlatText(JToken value)
+        {
+            if (value == null || value.Type == JTokenType.Null) return "";
+
+            JObject obj = value as JObject;
+            if (obj != null)
+            {
+                string name = ToText(obj["name"]);
+                if (!string.IsNullOrEmpty(name)) return name;
+
+                string id = ToText(obj["id"]);
+                if (!string.IsNullOrEmpty(id)) return id;
+
+                return obj.ToString(Formatting.None);
+            }
+
+            return ToText(value);
         }
 
         /// <summary>字段值统一转成字符串：标量取值本身，对象/数组取紧凑 JSON，空值返回空串。</summary>
