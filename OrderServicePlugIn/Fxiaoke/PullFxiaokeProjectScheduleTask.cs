@@ -82,10 +82,54 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 {
                     StringBuilder sb = new StringBuilder();
                     JObject data = JObject.Parse(record.ToString());
-                    string _id= data["_id"].ToString(); // id 字段名统一为 _id
+                    string _id = data["_id"].ToString(); // 主键
                     logger.WriteLog("解析数据 _id=" + _id);
-                    string name = data["name"].ToString(); // name 字段名统一为 _name
+                    string name = data["name"].ToString(); // 项目名称
                     logger.WriteLog("解析数据 name=" + name);
+                    string field_WUea0__c__r = data["field_WUea0__c__r"].ToString(); // 客户
+                    logger.WriteLog("解析数据 field_WUea0__c__r=" + field_WUea0__c__r);
+                    string owner = data["owner"].ToString(); // 负责人
+                    logger.WriteLog("解析数据 owner=" + owner);
+                    string owner__r = data["owner__r"].ToString(); // 负责人（显示值）
+                    logger.WriteLog("解析数据 owner__r=" + owner__r);
+                    string field_zSGw3__c = data["field_zSGw3__c"].ToString(); // 项目编号
+                    logger.WriteLog("解析数据 field_zSGw3__c=" + field_zSGw3__c);
+                    string field_7w1z8__c__r = data["field_7w1z8__c__r"].ToString(); // 项目一级行业
+                    logger.WriteLog("解析数据 field_7w1z8__c__r=" + field_7w1z8__c__r);
+                    string field_wG4r2__c__r = data["field_wG4r2__c__r"].ToString(); // 项目二级行业
+                    logger.WriteLog("解析数据 field_wG4r2__c__r=" + field_wG4r2__c__r);
+                    string product_category_1__c__r = data["product_category_1__c__r"].ToString(); // 产品类别
+                    logger.WriteLog("解析数据 product_category_1__c__r=" + product_category_1__c__r);
+                    string field_0nfko__c = data["field_0nfko__c"].ToString(); // 项目概况
+                    logger.WriteLog("解析数据 field_0nfko__c=" + field_0nfko__c);
+                    string related_end_customer__c__r = data["related_end_customer__c__r"].ToString(); // 关联终端客户
+                    logger.WriteLog("解析数据 related_end_customer__c__r=" + related_end_customer__c__r);
+                    string solution_level__c = data["solution_level__c"].ToString(); // 解决方案等级
+                    logger.WriteLog("解析数据 solution_level__c=" + solution_level__c);
+                    string solution_level__c__r = data["solution_level__c__r"].ToString(); // 解决方案等级（显示值）
+                    logger.WriteLog("解析数据 solution_level__c__r=" + solution_level__c__r);
+                    string field_AsAya__c = data["field_AsAya__c"].ToString(); // 技术人员-A
+                    logger.WriteLog("解析数据 field_AsAya__c=" + field_AsAya__c);
+                    string field_501TK__c = data["field_501TK__c"].ToString(); // 技术人员-B
+                    logger.WriteLog("解析数据 field_501TK__c=" + field_501TK__c);
+                    string field_9Z36r__c = data["field_9Z36r__c"].ToString(); // 技术人员-C
+                    logger.WriteLog("解析数据 field_9Z36r__c=" + field_9Z36r__c);
+                    string field_GLn54__c__r = data["field_GLn54__c__r"].ToString(); // 是否需要技术支持
+                    logger.WriteLog("解析数据 field_GLn54__c__r=" + field_GLn54__c__r);
+                    string estimated_solution_process__c = data["estimated_solution_process__c"].ToString(); // 预计处理方案时间
+                    logger.WriteLog("解析数据 estimated_solution_process__c=" + estimated_solution_process__c);
+                    string last_modified_time = data["last_modified_time"].ToString(); // 修改时间
+                    logger.WriteLog("解析数据 last_modified_time=" + last_modified_time);
+                    string create_time = data["create_time"].ToString(); // 创建时间
+                    logger.WriteLog("解析数据 create_time=" + create_time);
+                    string life_status__r = data["life_status__r"].ToString(); // 状态（生命状态）
+                    logger.WriteLog("解析数据 life_status__r=" + life_status__r);
+                    string sales_status__r = data["sales_status__r"].ToString(); // 状态（阶段状态）
+                    logger.WriteLog("解析数据 sales_status__r=" + sales_status__r);
+                    string lock_status = data["lock_status"].ToString(); // 状态（锁定状态）
+                    logger.WriteLog("解析数据 lock_status=" + lock_status);
+                    string lock_status__r = data["lock_status__r"].ToString(); // 状态（锁定状态，显示值）
+                    logger.WriteLog("解析数据 lock_status__r=" + lock_status__r);
 
 
                 }
