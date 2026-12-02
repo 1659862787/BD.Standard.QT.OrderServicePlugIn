@@ -80,13 +80,11 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 foreach (JToken record in dataList)
                 {
                     StringBuilder sb = new StringBuilder();
-                    foreach (string field in fieldList)
-                    {
-                        AppendField(sb, field, record[field]);
-                    }
+                   
 
-                    if (output.Length > 0) output.AppendLine();
-                    output.Append(sb);
+
+
+
                 }
             }
 
