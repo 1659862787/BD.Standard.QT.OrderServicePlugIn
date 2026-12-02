@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using System;
 using System.Globalization;
 using System.IO;
@@ -122,10 +123,41 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 + "\"offset\":" + offset.ToString(CultureInfo.InvariantCulture) + ","
                 + "\"limit\":" + PageSize.ToString(CultureInfo.InvariantCulture) + ","
                 + "\"orders\":[{\"fieldName\":\"last_modified_time\",\"isAsc\":false}],"
-                + "\"filters\":[{\"field_name\":\"last_modified_time\",\"operator\":\"GTE\",\"field_values\":["
-                + sinceMs.ToString(CultureInfo.InvariantCulture) + "]}],"
+                + "\"filters\":" + BuildFilters(sinceMs) + ","
                 + "\"fieldProjection\":[\"" + _config.Fields.Replace(",", "\",\"") + "\"]"
                 + "}}}";
+        }
+
+        /// <summary>
+        /// 生成查询过滤条件。优先使用存储过程配置的 Filters（JSON 数组），
+        /// 支持 {sinceMs} / {since} 占位符（按 Days 计算的毫秒时间戳）；
+        /// 未配置时回退为默认条件：last_modified_time &gt;= since。
+        /// </summary>
+        private string BuildFilters(long sinceMs)
+        {
+            string filters = _config.Filters;
+            if (string.IsNullOrWhiteSpace(filters))
+            {
+                return "[{\"field_name\":\"last_modified_time\",\"operator\":\"GTE\",\"field_values\":["
+                       + sinceMs.ToString(CultureInfo.InvariantCulture) + "]}]";
+            }
+
+            string since = sinceMs.ToString(CultureInfo.InvariantCulture);
+            filters = filters.Trim()
+                .Replace("{sinceMs}", since)
+                .Replace("{since}", since);
+
+            // 提前校验配置，写错时给出明确提示，而不是等接口返回晦涩错误
+            try
+            {
+                JArray.Parse(filters);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("纷享销客过滤条件 Filters 配置不是合法的 JSON 数组：" + filters, ex);
+            }
+
+            return filters;
         }
 
         private string PostQuery(string body, string token)

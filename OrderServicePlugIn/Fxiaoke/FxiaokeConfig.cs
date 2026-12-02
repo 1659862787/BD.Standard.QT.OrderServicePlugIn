@@ -35,6 +35,13 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         /// <summary>返回字段，逗号分隔（必须包含 create_time，翻页靠它计数）</summary>
         public string Fields { get; set; }
 
+        /// <summary>
+        /// 查询过滤条件（JSON 数组），如 [{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]}]。
+        /// 支持占位符 {sinceMs} / {since}，运行时替换为按 Days 计算的毫秒时间戳；
+        /// 为空时回退为默认条件 last_modified_time &gt;= 近期。
+        /// </summary>
+        public string Filters { get; set; }
+
         public static FxiaokeConfig Load(Context ctx, string key = ConfigKey)
         {
             DynamicObjectCollection rows = DBUtils.ExecuteDynamicObject(
@@ -53,7 +60,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 BaseUrl = Convert.ToString(row["BaseUrl"]),
                 Days = ToInt(row["Days"], 7),
                 ObjectApiName = Convert.ToString(row["ObjectApiName"]),
-                Fields = Convert.ToString(row["Fields"])
+                Fields = Convert.ToString(row["Fields"]),
+                Filters = GetOptional(row, "Filters")
             };
 
             if (string.IsNullOrWhiteSpace(config.BaseUrl)) config.BaseUrl = "https://open.fxiaoke.com";
@@ -70,6 +78,19 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             }
 
             return config;
+        }
+
+        /// <summary>读取可选列：存储过程尚未升级（无该列）时返回 null，不抛异常。</summary>
+        private static string GetOptional(DynamicObject row, string key)
+        {
+            try
+            {
+                return Convert.ToString(row[key]);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static int ToInt(object value, int defaultValue)
