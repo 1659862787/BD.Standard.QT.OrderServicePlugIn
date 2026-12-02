@@ -75,8 +75,9 @@ if @formid='Fxiaoke'
 			'https://open.fxiaoke.com' BaseUrl,
 			7 Days,
 			'NewOpportunityObj' ObjectApiName,
-			'_id,name,field_WUea0__c__r,owner,owner__r,field_zSGw3__c,field_7w1z8__c__r,field_wG4r2__c__r,product_category_1__c__r,field_0nfko__c,related_end_customer__c__r,solution_level__c,solution_level__c__r,field_AsAya__c,field_501TK__c,field_9Z36r__c,field_GLn54__c__r,estimated_solution_process__c,last_modified_time,create_time,life_status__r,sales_status__r,lock_status,lock_status__r' Fields,
-				'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]},{"field_name":"field_GLn54__c","operator":"EQ","field_values":[true]}]' Filters
+		  '_id,name,field_WUea0__c__r,owner,owner__r,field_zSGw3__c,field_7w1z8__c__r,field_wG4r2__c__r,product_category_1__c__r,field_0nfko__c,related_end_customer__c__r,solution_level__c,solution_level__c__r,field_AsAya__c,field_501TK__c,field_9Z36r__c,field_GLn54__c,field_GLn54__c__r,estimated_solution_process__c,last_modified_time,create_time,life_status__r,sales_status__r,lock_status,lock_status__r' Fields,
+			--'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]},{"field_name":"field_GLn54__c","operator":"EQ","field_values":[""9cyZ1cdbr]}]' Filters
+			'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]}]' Filters
 	end
 
 end

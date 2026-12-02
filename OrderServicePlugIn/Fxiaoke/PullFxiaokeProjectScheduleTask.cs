@@ -52,6 +52,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         /// <param name="fields">配置 Fields 串，逗号分隔，例如 " _id,name,owner,..."</param>
         protected virtual string HandleResult(Context ctx, string result, string fields)
         {
+            Logger logger = new Logger(LogDirectory, DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
             if (string.IsNullOrWhiteSpace(result)) return string.Empty;
 
             string[] fieldList = (fields ?? string.Empty)
@@ -80,9 +81,11 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 foreach (JToken record in dataList)
                 {
                     StringBuilder sb = new StringBuilder();
-                   
-
-
+                    JObject data = JObject.Parse(record.ToString());
+                    string _id= data["_id"].ToString(); // id 字段名统一为 _id
+                    logger.WriteLog("解析数据 _id=" + _id);
+                    string name = data["name"].ToString(); // name 字段名统一为 _name
+                    logger.WriteLog("解析数据 name=" + name);
 
 
                 }
