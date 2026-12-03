@@ -79,12 +79,20 @@ if @formid='Fxiaoke'
 			--'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]},{"field_name":"field_GLn54__c","operator":"EQ","field_values":[""9cyZ1cdbr]}]' Filters
 			'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]}]' Filters
 	end
+--纷享销客项目单据属性配置
+--@formid  单据表单ID
+--其余列名与单据字段标识保持一致，插件按“列名=字段标识”自动赋值（formid 除外）
 if @formid='Project'
 	begin
 		select
 			'1080300000000000000D758E38AAE57AEA4' formid,
 			1 CreateOrgId_Id,
-			3226656 ResDir_Id
+			3226656 ResDir_Id,
+			3257420 CalendarId_Id,
+			'1' PRJSTATUS,
+			'4' PRJSOURCE,
+			'1' DURATIONUNIT,
+			'AN' LIFECIRCLESTAGE
 	end
 
 

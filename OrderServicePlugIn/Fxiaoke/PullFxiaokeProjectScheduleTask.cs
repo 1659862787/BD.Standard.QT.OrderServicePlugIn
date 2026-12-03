@@ -127,34 +127,77 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r)
         {
-            DynamicObjectCollection Project = DBUtils.ExecuteDynamicObject(ctx, string.Format("exec QT_PluginConfig 'Project'"));
-
-            var saveSrv = ServiceHelper.GetService<ISaveService>();
-            FormMetadata meta = MetaDataServiceHelper.Load(ctx, "1080300000000000000D758E38AAE57AEA4") as FormMetadata;
-            DynamicObject model = (DynamicObject)meta.BusinessInfo.GetDynamicObjectType().CreateInstance();
-            var datas = new List<DynamicObject>();
-            if (meta == null)
+            // 单据属性统一维护在存储过程 QT_PluginConfig 'Project' 中：
+            // formid 用于加载元数据，其余列按“列名 = 单据字段标识”逐项赋值
+            DynamicObjectCollection projectConfigs = DBUtils.ExecuteDynamicObject(ctx, "exec QT_PluginConfig 'Project'");
+            if (projectConfigs == null || projectConfigs.Count == 0)
             {
-                logger.WriteLog("未找到对应的单据元数据");
+                logger.WriteLog("未获取到 Project 配置（exec QT_PluginConfig 'Project'）");
                 return;
             }
+
+            DynamicObject project = projectConfigs[0];
+            string formId = Convert.ToString(project["formid"]);
+            if (string.IsNullOrWhiteSpace(formId))
+            {
+                logger.WriteLog("Project 配置缺少 formid");
+                return;
+            }
+
+            var saveSrv = ServiceHelper.GetService<ISaveService>();
+            FormMetadata meta = MetaDataServiceHelper.Load(ctx, formId) as FormMetadata;
+            if (meta == null)
+            {
+                logger.WriteLog("未找到对应的单据元数据：" + formId);
+                return;
+            }
+
+            DynamicObject model = (DynamicObject)meta.BusinessInfo.GetDynamicObjectType().CreateInstance();
+            var datas = new List<DynamicObject>();
             if (model == null)
             {
                 logger.WriteLog("未找到对应的单据数据对象");
                 return;
             }
-            model["CategoryID_Id"] = Convert.ToInt64("1080300000000000000D758E38AAE57AEA4".Substring(0, 19));
+            model["CategoryID_Id"] = Convert.ToInt64(formId.Substring(0, 19));
             model["CREATORID_Id"] = ctx.UserId;
 
             #region 调整内容
-            //获取PROJECT的数据，排除formid的属性，其他内容以model[列明]=数据的形式赋值
-            model["CreateOrgId_Id"] = 1;
-            model["ResDir_Id"] = 3226656;
-            model["CalendarId_Id"] = 3257420;
-            model["PRJSTATUS"] = "1";
-            model["PRJSOURCE"] = "4";
-            model["DURATIONUNIT"] = "1";
-            model["LIFECIRCLESTAGE"] = "AN";
+            // 排除 formid，其余配置列以 model[列名] = 数据的形式赋值
+            foreach (var configProp in project.DynamicObjectType.Properties)
+            {
+                string fieldKey = configProp.Name;
+                if (string.Equals(fieldKey, "formid", StringComparison.OrdinalIgnoreCase)) continue;
+
+                object value = project[fieldKey];
+                if (value == null || value == DBNull.Value) continue;
+
+                if (!model.DynamicObjectType.Properties.ContainsKey(fieldKey))
+                {
+                    logger.WriteLog("单据不存在字段 [" + fieldKey + "]，已跳过");
+                    continue;
+                }
+                var targetProp = model.DynamicObjectType.Properties[fieldKey];
+
+                try
+                {
+                    Type targetType = targetProp.PropertyType;
+                    if (targetType != null && targetType.IsGenericType
+                        && targetType.GetGenericTypeDefinition() == typeof(Nullable<>))
+                    {
+                        targetType = Nullable.GetUnderlyingType(targetType);
+                    }
+                    if (targetType != null && !targetType.IsInstanceOfType(value))
+                    {
+                        value = Convert.ChangeType(value, targetType);
+                    }
+                    model[fieldKey] = value;
+                }
+                catch (Exception ex)
+                {
+                    logger.WriteLog("Project 配置字段 [" + fieldKey + "] 赋值失败，已跳过：" + ex.Message);
+                }
+            }
             #endregion 调整内容
 
 
@@ -181,10 +224,34 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
 
 
-        /// <summary>字段值统一转成字符串：标量取值本身，对象/数组取紧凑 JSON，空值返回空串。</summary>
+        /// <summary>
+        /// 字段值统一转成字符串：标量取值本身；
+        /// 对象（如客户、负责人显示值）只取内部 name 属性，数组取各元素 name；
+        /// 其他情况取紧凑 JSON，空值返回空串。
+        /// </summary>
         private static string ToText(JToken value)
         {
             if (value == null || value.Type == JTokenType.Null) return "";
+
+            // 对象字段（客户、负责人显示值等）取内部 name 属性
+            if (value.Type == JTokenType.Object)
+            {
+                JToken name = value["name"];
+                if (name != null && name.Type != JTokenType.Null)
+                    return name.ToString();
+            }
+
+            // 数组字段逐个取 name（或标量），用逗号拼接
+            if (value.Type == JTokenType.Array)
+            {
+                List<string> parts = new List<string>();
+                foreach (JToken item in value)
+                {
+                    string text = ToText(item);
+                    if (!string.IsNullOrEmpty(text)) parts.Add(text);
+                }
+                return string.Join(",", parts);
+            }
 
             JValue scalar = value as JValue;
             return scalar != null ? scalar.ToString() : value.ToString(Formatting.None);
