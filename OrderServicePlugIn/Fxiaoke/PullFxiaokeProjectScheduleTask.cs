@@ -1,6 +1,7 @@
 using BD.Standard.FOM.Program.Utils;
 using Kingdee.BOS;
 using Kingdee.BOS.App;
+using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Contracts;
 using Kingdee.BOS.Core;
 using Kingdee.BOS.Core.Bill;
@@ -90,53 +91,30 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     StringBuilder sb = new StringBuilder();
                     JObject data = JObject.Parse(record.ToString());
                     string _id = ToText(data["_id"]); // 主键
-                    logger.WriteLog("主键 _id=" + _id);
                     string name = ToText(data["name"]); //   
-                    logger.WriteLog("项目名称 name=" + name);
                     string field_WUea0__c__r = ToText(data["field_WUea0__c__r"]); // 客户
-                    logger.WriteLog("客户 field_WUea0__c__r=" + field_WUea0__c__r);
                     string owner = ToText(data["owner"]); // 负责人
-                    logger.WriteLog("负责人 owner=" + owner);
                     string owner__r = ToText(data["owner__r"]); // 负责人（显示值）
-                    logger.WriteLog("负责人（显示值） owner__r=" + owner__r);
                     string field_zSGw3__c = ToText(data["field_zSGw3__c"]); // 项目编号
-                    logger.WriteLog("项目编号 field_zSGw3__c=" + field_zSGw3__c);
                     string field_7w1z8__c__r = ToText(data["field_7w1z8__c__r"]); // 项目一级行业
-                    logger.WriteLog("项目一级行业 field_7w1z8__c__r=" + field_7w1z8__c__r);
                     string field_wG4r2__c__r = ToText(data["field_wG4r2__c__r"]); // 项目二级行业
-                    logger.WriteLog("项目二级行业 field_wG4r2__c__r=" + field_wG4r2__c__r);
                     string product_category_1__c__r = ToText(data["product_category_1__c__r"]); // 产品类别
-                    logger.WriteLog("产品类别 product_category_1__c__r=" + product_category_1__c__r);
                     string field_0nfko__c = ToText(data["field_0nfko__c"]); // 项目概况
-                    logger.WriteLog("项目概况 field_0nfko__c=" + field_0nfko__c);
                     string related_end_customer__c__r = ToText(data["related_end_customer__c__r"]); // 关联终端客户
-                    logger.WriteLog("关联终端客户 related_end_customer__c__r=" + related_end_customer__c__r);
                     string solution_level__c = ToText(data["solution_level__c"]); // 解决方案等级
-                    logger.WriteLog("解决方案等级 solution_level__c=" + solution_level__c);
                     string solution_level__c__r = ToText(data["solution_level__c__r"]); // 解决方案等级（显示值）
-                    logger.WriteLog("解决方案等级（显示值） solution_level__c__r=" + solution_level__c__r);
                     string field_AsAya__c = ToText(data["field_AsAya__c"]); // 技术人员-A
-                    logger.WriteLog("技术人员-A field_AsAya__c=" + field_AsAya__c);
                     string field_501TK__c = ToText(data["field_501TK__c"]); // 技术人员-B
-                    logger.WriteLog("技术人员-B field_501TK__c=" + field_501TK__c);
                     string field_9Z36r__c = ToText(data["field_9Z36r__c"]); // 技术人员-C
-                    logger.WriteLog("技术人员-C field_9Z36r__c=" + field_9Z36r__c);
                     string field_GLn54__c__r = ToText(data["field_GLn54__c__r"]); // 是否需要技术支持
-                    logger.WriteLog("是否需要技术支持 field_GLn54__c__r=" + field_GLn54__c__r);
                     string estimated_solution_process__c = ToText(data["estimated_solution_process__c"]); // 预计处理方案时间
-                    logger.WriteLog("预计处理方案时间 estimated_solution_process__c=" + estimated_solution_process__c);
                     string last_modified_time = ToText(data["last_modified_time"]); // 修改时间
-                    logger.WriteLog("修改时间 last_modified_time=" + last_modified_time);
                     string create_time = ToText(data["create_time"]); // 创建时间
-                    logger.WriteLog("创建时间 create_time=" + create_time);
                     string life_status__r = ToText(data["life_status__r"]); // 状态（生命状态）
-                    logger.WriteLog("生命状态 life_status__r=" + life_status__r);
                     string sales_status__r = ToText(data["sales_status__r"]); // 状态（阶段状态）
-                    logger.WriteLog("阶段状态 sales_status__r=" + sales_status__r);
                     string lock_status = ToText(data["lock_status"]); // 状态（锁定状态）
-                    logger.WriteLog("锁定状态 lock_status=" + lock_status);
                     string lock_status__r = ToText(data["lock_status__r"]); // 状态（锁定状态，显示值）
-                    logger.WriteLog("锁定状态（显示值） lock_status__r=" + lock_status__r);
+
 
                     CreateBill(ctx,logger, name, field_WUea0__c__r);
 
@@ -149,6 +127,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r)
         {
+            DynamicObjectCollection Project = DBUtils.ExecuteDynamicObject(ctx, string.Format("exec QT_PluginConfig 'Project'"));
+
             var saveSrv = ServiceHelper.GetService<ISaveService>();
             FormMetadata meta = MetaDataServiceHelper.Load(ctx, "1080300000000000000D758E38AAE57AEA4") as FormMetadata;
             DynamicObject model = (DynamicObject)meta.BusinessInfo.GetDynamicObjectType().CreateInstance();
@@ -163,18 +143,20 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 logger.WriteLog("未找到对应的单据数据对象");
                 return;
             }
-            model["CreateOrgId_Id"] = 1;
             model["CategoryID_Id"] = Convert.ToInt64("1080300000000000000D758E38AAE57AEA4".Substring(0, 19));
             model["CREATORID_Id"] = ctx.UserId;
-            //model["Icon"] = "T:" + "1080300000000000000D758E38AAE57AEA4".Substring(0, 19) + ",G:aj";
+
+            #region 调整内容
+            //获取PROJECT的数据，排除formid的属性，其他内容以model[列明]=数据的形式赋值
+            model["CreateOrgId_Id"] = 1;
             model["ResDir_Id"] = 3226656;
             model["CalendarId_Id"] = 3257420;
             model["PRJSTATUS"] = "1";
             model["PRJSOURCE"] = "4";
             model["DURATIONUNIT"] = "1";
             model["LIFECIRCLESTAGE"] = "AN";
+            #endregion 调整内容
 
-            
 
             model["Code"] = name;
             model["Name"] = name;

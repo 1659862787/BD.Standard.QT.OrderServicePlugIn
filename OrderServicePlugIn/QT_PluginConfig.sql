@@ -79,5 +79,14 @@ if @formid='Fxiaoke'
 			--'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]},{"field_name":"field_GLn54__c","operator":"EQ","field_values":[""9cyZ1cdbr]}]' Filters
 			'[{"field_name":"last_modified_time","operator":"GTE","field_values":[{sinceMs}]}]' Filters
 	end
+if @formid='Project'
+	begin
+		select
+			'1080300000000000000D758E38AAE57AEA4' formid,
+			1 CreateOrgId_Id,
+			3226656 ResDir_Id
+	end
+
+
 
 end
