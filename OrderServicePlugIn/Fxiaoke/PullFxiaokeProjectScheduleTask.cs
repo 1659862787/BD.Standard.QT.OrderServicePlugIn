@@ -15,6 +15,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Text;
 
 namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
@@ -118,7 +119,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     string solution_level__c = ToText(data["solution_level__c"]); // 解决方案等级
                     string solution_level__c__r = ToText(data["solution_level__c__r"]); // 解决方案等级（显示值）
                     
-                    string estimated_solution_process__c = ToText(data["estimated_solution_process__c"]); // 预计处理方案时间
+                    int estimated_solution_process__c = ToInt(data["estimated_solution_process__c"]); // 预计处理方案时间
                     string last_modified_time = ToText(data["last_modified_time"]); // 修改时间
                     string create_time = ToText(data["create_time"]); // 创建时间
                     string life_status__r = ToText(data["life_status__r"]); // 状态（生命状态）
@@ -141,7 +142,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         }
 
 
-        private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r, string field_7w1z8__c__r,string field_wG4r2__c__r,string field_0nfko__c,string related_end_customer__c__r,string solution_level__c__r,string product_category_1__c__r,string person,string estimated_solution_process__c)
+        private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r, string field_7w1z8__c__r,string field_wG4r2__c__r,string field_0nfko__c,string related_end_customer__c__r,string solution_level__c__r,string product_category_1__c__r,string person,int estimated_solution_process__c)
         {
             // 单据属性统一维护在存储过程 QT_PluginConfig 'Project' 中：
             // formid 用于加载元数据，其余列按“列名 = 单据字段标识”逐项赋值
@@ -251,6 +252,22 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         }
 
 
+
+        /// <summary>
+        /// 数值字段统一转成整数：兼容数值型与字符串型 double（如 "24.0"），
+        /// 按四舍五入保留整数部分，空值或解析失败返回 0。
+        /// </summary>
+        private static int ToInt(JToken value)
+        {
+            string text = ToText(value).Trim().TrimEnd('.');
+            if (string.IsNullOrEmpty(text)) return 0;
+
+            double number;
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number))
+                return (int)Math.Round(number, MidpointRounding.AwayFromZero);
+
+            return 0;
+        }
 
         /// <summary>
         /// 字段值统一转成字符串：标量取值本身；
