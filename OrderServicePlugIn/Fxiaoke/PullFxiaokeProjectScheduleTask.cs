@@ -90,6 +90,20 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 {
                     StringBuilder sb = new StringBuilder();
                     JObject data = JObject.Parse(record.ToString());
+
+                    string field_GLn54__c__r = ToText(data["field_GLn54__c__r"]); // 是否需要技术支持
+
+                    string field_AsAya__c__r = ToText(data["field_AsAya__c__r"]); // 技术人员-A（显示值）
+                    string field_501TK__c__r = ToText(data["field_501TK__c__r"]); // 技术人员-B（显示值）
+                    string field_9Z36r__c__r = ToText(data["field_9Z36r__c__r"]); // 技术人员-C（显示值）
+                    Dictionary<string, string> personMap = new Dictionary<string, string>();
+                    personMap.Add("A", field_AsAya__c__r);
+                    personMap.Add("B", field_501TK__c__r);
+                    personMap.Add("C", field_9Z36r__c__r);
+
+
+
+
                     string _id = ToText(data["_id"]); // 主键
                     string name = ToText(data["name"]); //   
                     string field_WUea0__c__r = ToText(data["field_WUea0__c__r"]); // 客户
@@ -103,10 +117,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     string related_end_customer__c__r = ToText(data["related_end_customer__c__r"]); // 关联终端客户
                     string solution_level__c = ToText(data["solution_level__c"]); // 解决方案等级
                     string solution_level__c__r = ToText(data["solution_level__c__r"]); // 解决方案等级（显示值）
-                    string field_AsAya__c = ToText(data["field_AsAya__c"]); // 技术人员-A
-                    string field_501TK__c = ToText(data["field_501TK__c"]); // 技术人员-B
-                    string field_9Z36r__c = ToText(data["field_9Z36r__c"]); // 技术人员-C
-                    string field_GLn54__c__r = ToText(data["field_GLn54__c__r"]); // 是否需要技术支持
+                    
                     string estimated_solution_process__c = ToText(data["estimated_solution_process__c"]); // 预计处理方案时间
                     string last_modified_time = ToText(data["last_modified_time"]); // 修改时间
                     string create_time = ToText(data["create_time"]); // 创建时间
@@ -115,9 +126,14 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     string lock_status = ToText(data["lock_status"]); // 状态（锁定状态）
                     string lock_status__r = ToText(data["lock_status__r"]); // 状态（锁定状态，显示值）
 
-
-                    CreateBill(ctx,logger, name, field_WUea0__c__r);
-
+                    foreach (var kvp in personMap)
+                    {
+                        if (!string.IsNullOrWhiteSpace(kvp.Value))
+                        {
+                            logger.WriteLog("创建项目单据：" + name + "_" + kvp.Key);
+                            CreateBill(ctx, logger, name+"_"+kvp.Key, field_WUea0__c__r, field_7w1z8__c__r, field_wG4r2__c__r, field_0nfko__c, related_end_customer__c__r, solution_level__c__r, product_category_1__c__r, kvp.Value, estimated_solution_process__c);
+                        }
+                    }
                 }
             }
 
@@ -125,7 +141,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         }
 
 
-        private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r)
+        private void CreateBill(Context ctx, Logger logger,string name, string field_WUea0__c__r, string field_7w1z8__c__r,string field_wG4r2__c__r,string field_0nfko__c,string related_end_customer__c__r,string solution_level__c__r,string product_category_1__c__r,string person,string estimated_solution_process__c)
         {
             // 单据属性统一维护在存储过程 QT_PluginConfig 'Project' 中：
             // formid 用于加载元数据，其余列按“列名 = 单据字段标识”逐项赋值
@@ -201,9 +217,21 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             #endregion 调整内容
 
 
+            #region CRM数据赋值
             model["Code"] = name;
             model["Name"] = name;
-            model["F_QT_WB1"] = "kehu1";
+            model["F_QT_WB1"] = field_WUea0__c__r;
+            model["F_QT_WB2"] = field_7w1z8__c__r;
+            model["F_QT_WB3"] = field_wG4r2__c__r;
+            model["F_QT_WB4"] = field_0nfko__c;
+            model["F_QT_WB5"] = related_end_customer__c__r;
+            model["F_QT_WB6"] = solution_level__c__r;
+            model["F_QT_PRODUCT_TYPE"] = product_category_1__c__r;
+            model["F_QT_JCZL2_Id"] = DBUtils.ExecuteScalar<Int32>(ctx, $"select top 1 FUSERID from  T_SEC_USER where FNAME='{person}' and FFORBIDSTATUS='A' ", 0);
+            model["F_QT_SHELF_LIFE_YEAR"] = estimated_solution_process__c;
+
+
+            #endregion CRM数据赋值
 
 
             datas.Add(model);

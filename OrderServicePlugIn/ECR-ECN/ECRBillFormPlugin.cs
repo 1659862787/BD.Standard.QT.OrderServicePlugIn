@@ -1,9 +1,6 @@
 ﻿using BD.Standard.FOM.Program.Utils;
-using Kingdee.BOS;
-using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Core.DynamicForm;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
-using Kingdee.BOS.Core.List.PlugIn.Args;
 using Kingdee.BOS.Orm;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.Resource;
@@ -14,8 +11,6 @@ using Kingdee.K3.PLM.Common.BusinessEntity.Operation;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
-using System.Text;
 
 namespace BD.Standard.QT.OrderServicePlugIn.ECR_ECN
 {
