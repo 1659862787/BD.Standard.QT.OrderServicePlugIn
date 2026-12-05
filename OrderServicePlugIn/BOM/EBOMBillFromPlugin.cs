@@ -33,10 +33,14 @@ namespace BD.Standard.QT.OrderServicePlugIn.BOM
                     DynamicObject BASEUNITID = (DynamicObject)v["BASEUNITID"];
                     if (BASEUNITID != null)
                     {
-                        if (BASEUNITID["Number"].ToString().EqualsIgnoreCase("mi"))
+                        if (!BASEUNITID["Number"].ToString().EqualsIgnoreCase("mi"))
                         {
                             this.View.GetFieldEditor("FRP_F_QT_SJSL1", i).Enabled = false;
                         }
+                    }
+                    else
+                    {
+                        this.View.GetFieldEditor("FRP_F_QT_SJSL1", i).Enabled = false;
                     }
 
                 }
