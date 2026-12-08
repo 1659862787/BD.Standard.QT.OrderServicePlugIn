@@ -21,7 +21,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
     public class CreateORPRBillPlugin : AbstractOperationServicePlugIn
     {
         Logger logger = new Logger(@"C:\BdStandPlugin\Conversion", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
-        
+
         public override void OnPreparePropertys(PreparePropertysEventArgs e)
         {
             base.OnPreparePropertys(e);
@@ -82,14 +82,14 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
                             String sql = $"delete from T_PLM_PDM_BASE where fid in (select FID from  T_PLM_PDM_BASE_R where FMAINRELATION  = {fid});";
                             sql += $" delete from T_PLM_PDM_BASE_R where FMAINRELATION = {fid}";
                             int v = DBUtils.Execute(this.Context, sql);
-                            logger.WriteLog("删除源单ORPR结果：" + v+"源单id:"+fid);
+                            logger.WriteLog("删除源单ORPR结果：" + v + "源单id:" + fid);
                         }
                         //产品需求删除操作
                         else if (formList[0]["deleteOperation"].ToString().EqualsIgnoreCase("1"))
                         {
                             string sql = $"delete from T_PLM_CFG_RELATION where FSLAVERELATION = {fid}";
                             int v = DBUtils.Execute(this.Context, sql);
-                            logger.WriteLog("删除目标单ORPR结果：" + v+"目标单id:"+fid);
+                            logger.WriteLog("删除目标单ORPR结果：" + v + "目标单id:" + fid);
                         }
                     }
                 }
@@ -99,7 +99,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
                 logger.WriteLog("异常：" + ex.Message);
                 throw new KDBusinessException("", "插件生成ORPR异常：" + ex.Message);
             }
-            
+
         }
 
 
@@ -109,7 +109,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
         /// <param name="fid"></param>
         /// <param name="fsrcid"></param>
         /// <param name="orprformid"></param>
-        public void CreateORPR(string fid, string fsrcid,string orprformid)
+        public void CreateORPR(string fid, string fsrcid, string orprformid)
         {
             var saveSrv = ServiceHelper.GetService<ISaveService>();
             FormMetadata meta = MetaDataServiceHelper.Load(this.Context, orprformid) as FormMetadata;
@@ -126,9 +126,9 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
                 return;
             }
             model["CreateOrgId_Id"] = 1;
-            model["CategoryID_Id"] = Convert.ToInt64(orprformid.Substring(0,19));
+            model["CategoryID_Id"] = Convert.ToInt64(orprformid.Substring(0, 19));
             model["CREATORID_Id"] = this.Context.UserId;
-            model["Icon"] = "T:"+ orprformid.Substring(0, 19) + ",G:aj";
+            model["Icon"] = "T:" + orprformid.Substring(0, 19) + ",G:aj";
             model["VerNO"] = "A 0";
             model["LifeCircleStage"] = "AJ";
 
@@ -163,7 +163,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
         /// </summary>
         /// <param name="fid"></param>
         /// <param name="fsrcid"></param>
-        public void UpdateORPR(string fid, string fsrcid,string orprfid,string orprformid)
+        public void UpdateORPR(string fid, string fsrcid, string orprfid, string orprformid)
         {
             var bInfo = FormMetaDataCache.GetCachedFormMetaData(this.Context, orprformid).BusinessInfo;
             DynamicObject model = BusinessDataServiceHelper.LoadSingle(this.Context, orprfid, bInfo, null);

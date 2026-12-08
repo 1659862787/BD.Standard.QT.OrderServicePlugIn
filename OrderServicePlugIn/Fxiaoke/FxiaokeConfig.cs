@@ -1,7 +1,7 @@
-using System;
 using Kingdee.BOS;
 using Kingdee.BOS.App.Data;
 using Kingdee.BOS.Orm.DataEntity;
+using System;
 
 namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 {

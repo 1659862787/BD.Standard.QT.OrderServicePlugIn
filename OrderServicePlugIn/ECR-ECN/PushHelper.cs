@@ -32,13 +32,19 @@ namespace BD.Standard.QT.OrderServicePlugIn
         public IBillView billView = null;
         public IListView listView = null;
 
+        public PushHelper(PLMContext plmContext, Context context)
+        {
+            this.PLMContext = plmContext;
+            this.Context = context;
+        }
+
         public PushHelper(PLMContext plmContext, Context context, IBillView billView)
         {
             this.PLMContext = plmContext;
             this.Context = context;
             this.billView = billView;
         }
-        public PushHelper(PLMContext plmContext, Context context, IListView listView) 
+        public PushHelper(PLMContext plmContext, Context context, IListView listView)
         {
             this.PLMContext = plmContext;
             this.Context = context;
@@ -77,7 +83,7 @@ namespace BD.Standard.QT.OrderServicePlugIn
                 .ToList();
             foreach (var item in entryIds)
             {
-                
+
             }
 
             Dictionary<long, string> dictionary = entryIds.ToDictionary(x => x.Id, x => x.Name); // 转换为字典，键为 Id，值为 Name
@@ -200,8 +206,8 @@ namespace BD.Standard.QT.OrderServicePlugIn
                     }
                 }
 
-                billView?.Refresh();
-                listView?.Refresh();
+                //billView?.Refresh();
+                //listView?.Refresh();
                 return operationResult;
             }
         }

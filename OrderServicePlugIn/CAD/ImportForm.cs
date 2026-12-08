@@ -7,11 +7,7 @@ using Kingdee.BOS.Util;
 using Kingdee.K3.PLM.Common.Core.Common;
 using Kingdee.K3.PLM.STD.Business.PlugIn.CAD;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
-using System.Text;
-using System.Xml.Linq;
 
 namespace BD.Standard.QT.OrderServicePlugIn.CAD
 {
@@ -54,7 +50,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
                             seq++;
                         }
                     }
-                    
+
                     if (isCheck)
                     {
                         e.Cancel = true;
@@ -62,7 +58,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 throw new Exception(ex.Message);
             }

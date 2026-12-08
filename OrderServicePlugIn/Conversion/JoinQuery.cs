@@ -9,7 +9,6 @@ using Kingdee.BOS.Core.Metadata;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.Util;
 using Kingdee.K3.PLM.Business.PlugIn;
-using Kingdee.K3.PLM.CFG.Common.BusinessEntity.Validator;
 using System;
 using System.ComponentModel;
 
@@ -58,7 +57,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
                     //获取源单id
                     string fid = this.Model.DataObject["F_QT_WB1"].ToString();
 
-                    if (fid.IsNullOrEmptyOrWhiteSpace()&& fid=="0")
+                    if (fid.IsNullOrEmptyOrWhiteSpace() && fid == "0")
                     {
                         this.View.ShowMessage("无法联查到原始需求单据！");
                         return;
@@ -84,7 +83,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
         }
 
         //打开产品需求
-        private void ShowSubList(string fid,string JoinQueryformId)
+        private void ShowSubList(string fid, string JoinQueryformId)
         {
             var listShowParameter = new ListShowParameter();
             listShowParameter.FormId = JoinQueryformId;
@@ -102,7 +101,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Conversion
             this.View.ShowForm(listShowParameter);
         }
         //打开原始需求
-        private void ShowSubBill(string fid,string JoinQueryformId)
+        private void ShowSubBill(string fid, string JoinQueryformId)
         {
             BillShowParameter billShowParameter = new BillShowParameter();
             billShowParameter.FormId = JoinQueryformId;

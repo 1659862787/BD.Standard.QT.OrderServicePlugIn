@@ -7,11 +7,7 @@ using Kingdee.BOS.Util;
 using Kingdee.K3.PLM.Common.Core.Common;
 using Kingdee.K3.PLM.STD.Business.PlugIn.CAD;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
-using System.Text;
-using System.Xml.Linq;
 
 namespace BD.Standard.QT.OrderServicePlugIn.CAD
 {
@@ -33,7 +29,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
                     bool isCheck = false;
                     if (asType.Count > 0)
                     {
-                        int seq=0;
+                        int seq = 0;
                         foreach (var item in asType)
                         {
                             string partNo = item["AI_FPartNo"] is null ? string.Empty : item["AI_FPartNo"].ToString();
@@ -63,7 +59,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.CAD
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 throw new Exception(ex.Message);
             }

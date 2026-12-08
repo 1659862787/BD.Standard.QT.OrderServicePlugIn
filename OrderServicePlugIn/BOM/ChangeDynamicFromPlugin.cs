@@ -1,21 +1,16 @@
 ﻿using BD.Standard.FOM.Program.Utils;
 using Kingdee.BOS.App.Data;
-using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.Util;
-using Kingdee.K3.PLM.Business.PlugIn;
 using Kingdee.K3.PLM.STD.Business.PlugIn.EngineeringChange;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Security.Cryptography;
 
 namespace BD.Standard.QT.OrderServicePlugIn.BOM
 {
     [Kingdee.BOS.Util.HotUpdate]
     [Description("相关变更动态表单插件")]
-    public class ChangeDynamicFromPlugin: RelatedChangePlugin
+    public class ChangeDynamicFromPlugin : RelatedChangePlugin
     {
         public override void AfterBindData(EventArgs e)
         {

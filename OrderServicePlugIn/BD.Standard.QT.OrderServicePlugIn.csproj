@@ -7,8 +7,8 @@
     <ProjectGuid>{AD55BA7B-2EF0-450C-A57A-CECC43FD2C4C}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>BD.Standard.QT.OrderServicePlugIn105</RootNamespace>
-    <AssemblyName>BD.Standard.QT.OrderServicePlugIn105</AssemblyName>
+    <RootNamespace>BD.Standard.QT.OrderServicePlugIn11</RootNamespace>
+    <AssemblyName>BD.Standard.QT.OrderServicePlugIn11</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
@@ -119,7 +119,8 @@
     <Compile Include="Conversion\CreateORPRBillPlugin.cs" />
     <Compile Include="Document\UploadOrBrowse.cs" />
     <Compile Include="ECR-ECN\ECRBillListPlugin.cs" />
-    <Compile Include="ECR-ECN\PushECR.cs" />
+    <Compile Include="ECR-ECN\PushECROperationServicePlugIn.cs" />
+    <Compile Include="ECR-ECN\PushHelper2.cs" />
     <Compile Include="Logger.cs" />
     <Compile Include="ECR-ECN\PushHelper.cs" />
     <Compile Include="ECR-ECN\ECRBillFormPlugin.cs" />

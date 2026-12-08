@@ -11,7 +11,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.BOM
 {
     [HotUpdate]
     [Description("EBOM表单实际数量赋值插件")]
-    public class EBOMBillFromPlugin: AbstractPLMBillPlugIn
+    public class EBOMBillFromPlugin : AbstractPLMBillPlugIn
     {
         Logger logger = new Logger(@"C:\BdStandPlugin\ebom", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
 
@@ -47,7 +47,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.BOM
             }
 
 
-            }
+        }
 
 
 

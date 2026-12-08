@@ -19,7 +19,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.ECR_ECN
     [Description("ECR-ECN列表(执行人分组)")]
     public class ECRBillListPlugin : AbstractPLMListPlugIn
     {
-    
+
         public override void AfterDoOperation(AfterDoOperationEventArgs e)
         {
             base.AfterDoOperation(e);
@@ -113,7 +113,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.ECR_ECN
 
 
             }
-        }   
+        }
 
     }
 }

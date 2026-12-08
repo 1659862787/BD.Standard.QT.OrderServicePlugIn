@@ -12,7 +12,7 @@ namespace BD.Standard.FOM.Program.Utils
         public Logger(string logDirectory, string logFileName)
         {
             _logPath = Path.Combine(logDirectory, logFileName);
-            
+
         }
 
         public void WriteLog(string message)

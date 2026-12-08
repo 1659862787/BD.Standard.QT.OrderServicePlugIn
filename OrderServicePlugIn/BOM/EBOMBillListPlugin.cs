@@ -7,17 +7,15 @@ using Kingdee.BOS.Core.Metadata;
 using Kingdee.BOS.Orm.DataEntity;
 using Kingdee.BOS.ServiceHelper;
 using Kingdee.BOS.Util;
-using Kingdee.K3.PLM.Business.PlugIn;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 
 namespace BD.Standard.QT.OrderServicePlugIn.BOM
 {
     [HotUpdate]
     [Description("EBOM列表实际数量赋值插件")]
-    public class EBOMBillListPlugin: AbstractListPlugIn
+    public class EBOMBillListPlugin : AbstractListPlugIn
     {
         Logger logger = new Logger(@"C:\BdStandPlugin\ebom", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
 
