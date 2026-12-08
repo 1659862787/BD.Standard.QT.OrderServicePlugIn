@@ -65,6 +65,9 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 IBillViewService billViewService;
 
                 IBillView billView = CreateView(this._context, "1080100000000000000AF9B8E9CCA5C5F32", out billViewService);
+                // 后台模拟视图只触发 OnLoad，不触发 AfterBindData，插件 InitCtrStatus 不会执行，
+                // FModelFlag 会保留元数据默认值 1（模板）；这里显式置 0，确保保存为项目实例。
+                billView.Model.SetValue("FModelFlag", 0);
                 billView.Model.SetItemValueByID("FCreatorId", _context.UserId,0);
                 billView.Model.SetItemValueByNumber("ResDir", "3", 0);
                 billView.Model.SetItemValueByNumber("CalendarId", "PLMCal0000004", 0);
@@ -550,6 +553,12 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             //设置参数，主业务组织修改时，不提示，直接创建新单
 
             billOpenParameter.SetCustomParameter("ShowConfirmDialogWhenChangeOrg", false);
+
+            // PLM 项目用 FModelFlag 区分模板/实例（1=项目模板，0=项目实例）。
+            // 标准“新建项目”入口(CopyProjectFromTemplateService)传 modelFlag=false、plm_param_IsTemplate=0，
+            // “新建项目模板”(CreateProjectTemplateService)传 true/1；模拟视图必须显式传实例参数。
+            billOpenParameter.SetCustomParameter("modelFlag", false);
+            billOpenParameter.SetCustomParameter("plm_param_IsTemplate", 0);
 
             List<AbstractDynamicFormPlugIn> value = form.CreateFormPlugIns();
 
