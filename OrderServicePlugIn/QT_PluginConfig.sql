@@ -90,8 +90,8 @@ if @formid='Project'
 		select
 			'1080100000000000000AF9B8E9CCA5C5F32' formid,
 			1 CreateOrgId_Id,
-			3226656 ResDir_Id,
-			3257420 CalendarId_Id,
+			545691 ResDir_Id,
+			547341 CalendarId_Id,
 			'1' PRJSTATUS,
 			'4' PRJSOURCE,
 			'1' DURATIONUNIT,

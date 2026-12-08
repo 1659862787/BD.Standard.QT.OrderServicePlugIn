@@ -51,6 +51,9 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
                 // 用配置里的 Fields 做全量解析，结果用 string 接收
                 //string parsed = HandleResult(ctx,logger, result, config.Fields);
+
+
+
                 //IBillView billView = CreateMaterialView();
                 //billView.Model.SetItemValueByNumber("FResDir", "3",0);
                 //billView.Model.SetItemValueByNumber("FCalendarId", "PLMCal0000004", 0);
@@ -80,7 +83,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     billView.Model.SetValue("FCategoryID", categoryObj, 0);
                 }
 
-                billView.Model.SetValue("NAME", "12324", 0);
+                billView.Model.SetValue("FNAME", "12324", 0);
                 billView.Model.SetValue("CODE", "12324", 0);
 
                 //this.SaveMaterial(billView, saveOption);
@@ -93,7 +96,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 {
                     logger.WriteLog("ERROR: " + item.Message);
                 }
-               
+
 
             }
             catch (Exception ex)
@@ -262,6 +265,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 logger.WriteLog("未找到对应的单据数据对象");
                 return;
             }
+            int personid = DBUtils.ExecuteScalar<Int32>(ctx, $"select top 1 FUSERID from  T_SEC_USER where FNAME='{person}' and FFORBIDSTATUS='A' ", 0);
+
             model["CategoryID_Id"] = Convert.ToInt64(formId.Substring(0, 19));
             model["CREATORID_Id"] = ctx.UserId;
 
@@ -305,6 +310,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
 
             #region CRM数据赋值
+
             model["Code"] = field_zSGw3__c;
             model["Name"] = name;
             //model["F_QT_WB1"] = field_WUea0__c__r;
@@ -314,7 +320,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             //model["F_QT_WB5"] = related_end_customer__c__r;
             //model["F_QT_WB6"] = solution_level__c__r;
             //model["F_QT_PRODUCT_TYPE"] = product_category_1__c__r;
-            //model["F_QT_JCZL2_Id"] = DBUtils.ExecuteScalar<Int32>(ctx, $"select top 1 FUSERID from  T_SEC_USER where FNAME='{person}' and FFORBIDSTATUS='A' ", 0);
+            //model["F_QT_JCZL2_Id"] = personid;
             //model["F_QT_SHELF_LIFE_YEAR"] = estimated_solution_process__c;
 
 
@@ -323,7 +329,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             datas.Add(model);
             //IOperationResult operationResult = saveSrv.Save(ctx, meta.BusinessInfo, datas.ToArray());
             IOperationResult operationResult = BusinessDataServiceHelper.Save(ctx, meta.BusinessInfo, datas.ToArray());
-
+           
             logger.WriteLog("保存结果：" + operationResult.IsSuccess);
             logger.WriteLog("保存结果1：" + operationResult.OperateResult);
             foreach (var item in operationResult.ValidationErrors)
@@ -389,114 +395,114 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         }
 
 
-        private IBillView CreateMaterialView()
-        {
-            // 读取物料的元数据
-            FormMetadata meta = MetaDataServiceHelper.Load(_context, "1080100000000000000AF9B8E9CCA5C5F32") as FormMetadata;
-            Form form = meta.BusinessInfo.GetForm();
-            // 创建用于引入数据的单据view
-            Type type = Type.GetType("Kingdee.BOS.Web.Import.ImportBillView,Kingdee.BOS.Web");
-            var billView = (IDynamicFormViewService)Activator.CreateInstance(type);
-            // 开始初始化billView：
-            // 创建视图加载参数对象，指定各种参数，如FormId, 视图(LayoutId)等
-            BillOpenParameter openParam = CreateOpenParameter(meta);
-            // 动态领域模型服务提供类，通过此类，构建MVC实例
-            var provider = form.GetFormServiceProvider();
-            billView.Initialize(openParam, provider);
-            return billView as IBillView;
-        }
+        //private IBillView CreateMaterialView()
+        //{
+        //    // 读取物料的元数据
+        //    FormMetadata meta = MetaDataServiceHelper.Load(_context, "1080100000000000000AF9B8E9CCA5C5F32") as FormMetadata;
+        //    Form form = meta.BusinessInfo.GetForm();
+        //    // 创建用于引入数据的单据view
+        //    Type type = Type.GetType("Kingdee.BOS.Web.Import.ImportBillView,Kingdee.BOS.Web");
+        //    var billView = (IDynamicFormViewService)Activator.CreateInstance(type);
+        //    // 开始初始化billView：
+        //    // 创建视图加载参数对象，指定各种参数，如FormId, 视图(LayoutId)等
+        //    BillOpenParameter openParam = CreateOpenParameter(meta);
+        //    // 动态领域模型服务提供类，通过此类，构建MVC实例
+        //    var provider = form.GetFormServiceProvider();
+        //    billView.Initialize(openParam, provider);
+        //    return billView as IBillView;
+        //}
 
-        private BillOpenParameter CreateOpenParameter(FormMetadata meta)
-        {
-            Form form = meta.BusinessInfo.GetForm();
-            // 指定FormId, LayoutId
-            BillOpenParameter openParam = new BillOpenParameter(form.Id, meta.GetLayoutInfo().Id);
-            // 数据库上下文
-            openParam.Context = this._context;
-            // 本单据模型使用的MVC框架
-            openParam.ServiceName = form.FormServiceName;
-            // 随机产生一个不重复的PageId，作为视图的标识
-            openParam.PageId = Guid.NewGuid().ToString();
-            // 元数据
-            openParam.FormMetaData = meta;
-            // 界面状态：新增 (修改、查看)
-            openParam.Status = OperationStatus.ADDNEW;
-            // 单据主键：本案例演示新建物料，不需要设置主键
-            openParam.PkValue = null;
-            // 界面创建目的：普通无特殊目的 （为工作流、为下推、为复制等）
-            openParam.CreateFrom = CreateFrom.Default;
-            // 基础资料分组维度：基础资料允许添加多个分组字段，每个分组字段会有一个分组维度
-            // 具体分组维度Id，请参阅 form.FormGroups 属性
-            openParam.GroupId = "";
-            // 基础资料分组：如果需要为新建的基础资料指定所在分组，请设置此属性
-            openParam.ParentId = 0;
-            // 单据类型
-            openParam.DefaultBillTypeId = "";
-            // 业务流程
-            openParam.DefaultBusinessFlowId = "";
-            // 主业务组织改变时，不用弹出提示界面
-            openParam.SetCustomParameter("ShowConfirmDialogWhenChangeOrg", false);
-            // 插件
-            var plugs = form.CreateFormPlugIns();
-            openParam.SetCustomParameter(FormConst.PlugIns, plugs);
-            PreOpenFormEventArgs args = new PreOpenFormEventArgs(this._context, openParam);
-            foreach (var plug in plugs)
-            {// 触发插件PreOpenForm事件，供插件确认是否允许打开界面
-                plug.PreOpenForm(args);
-            }
-            if (args.Cancel == true)
-            {// 插件不允许打开界面
-             // 本案例不理会插件的诉求，继续....
-            }
-            // 返回
-            return openParam;
-        }
+        //private BillOpenParameter CreateOpenParameter(FormMetadata meta)
+        //{
+        //    Form form = meta.BusinessInfo.GetForm();
+        //    // 指定FormId, LayoutId
+        //    BillOpenParameter openParam = new BillOpenParameter(form.Id, meta.GetLayoutInfo().Id);
+        //    // 数据库上下文
+        //    openParam.Context = this._context;
+        //    // 本单据模型使用的MVC框架
+        //    openParam.ServiceName = form.FormServiceName;
+        //    // 随机产生一个不重复的PageId，作为视图的标识
+        //    openParam.PageId = Guid.NewGuid().ToString();
+        //    // 元数据
+        //    openParam.FormMetaData = meta;
+        //    // 界面状态：新增 (修改、查看)
+        //    openParam.Status = OperationStatus.ADDNEW;
+        //    // 单据主键：本案例演示新建物料，不需要设置主键
+        //    openParam.PkValue = null;
+        //    // 界面创建目的：普通无特殊目的 （为工作流、为下推、为复制等）
+        //    openParam.CreateFrom = CreateFrom.Default;
+        //    // 基础资料分组维度：基础资料允许添加多个分组字段，每个分组字段会有一个分组维度
+        //    // 具体分组维度Id，请参阅 form.FormGroups 属性
+        //    openParam.GroupId = "";
+        //    // 基础资料分组：如果需要为新建的基础资料指定所在分组，请设置此属性
+        //    openParam.ParentId = 0;
+        //    // 单据类型
+        //    openParam.DefaultBillTypeId = "";
+        //    // 业务流程
+        //    openParam.DefaultBusinessFlowId = "";
+        //    // 主业务组织改变时，不用弹出提示界面
+        //    openParam.SetCustomParameter("ShowConfirmDialogWhenChangeOrg", false);
+        //    // 插件
+        //    var plugs = form.CreateFormPlugIns();
+        //    openParam.SetCustomParameter(FormConst.PlugIns, plugs);
+        //    PreOpenFormEventArgs args = new PreOpenFormEventArgs(this._context, openParam);
+        //    foreach (var plug in plugs)
+        //    {// 触发插件PreOpenForm事件，供插件确认是否允许打开界面
+        //        plug.PreOpenForm(args);
+        //    }
+        //    if (args.Cancel == true)
+        //    {// 插件不允许打开界面
+        //     // 本案例不理会插件的诉求，继续....
+        //    }
+        //    // 返回
+        //    return openParam;
+        //}
 
-        private void SaveMaterial(IBillView billView, OperateOption saveOption)
-        {
-            IOperationResult operationResult = billView.Model.Save();
+        //private void SaveMaterial(IBillView billView, OperateOption saveOption)
+        //{
+        //    IOperationResult operationResult = billView.Model.Save();
 
-            //Form form = billView.BillBusinessInfo.GetForm();
-            //if (form.FormIdDynamicProperty != null)
-            //{
-            //    form.FormIdDynamicProperty.SetValue(billView.Model.DataObject, form.Id);
-            //}
-            // 调用保存操作
-            IOperationResult saveResult = BusinessDataServiceHelper.Save(
-            this._context,
-            billView.BillBusinessInfo,
-            billView.Model.DataObject,
-            saveOption,
-            "Save");
-            // 显示处理结果
-            if (saveResult == null)
-            {
+        //    //Form form = billView.BillBusinessInfo.GetForm();
+        //    //if (form.FormIdDynamicProperty != null)
+        //    //{
+        //    //    form.FormIdDynamicProperty.SetValue(billView.Model.DataObject, form.Id);
+        //    //}
+        //    // 调用保存操作
+        //    IOperationResult saveResult = BusinessDataServiceHelper.Save(
+        //    this._context,
+        //    billView.BillBusinessInfo,
+        //    billView.Model.DataObject,
+        //    saveOption,
+        //    "Save");
+        //    // 显示处理结果
+        //    if (saveResult == null)
+        //    {
 
-                return;
-            }
-            else if (saveResult.IsSuccess == true)
-            {// 保存成功，直接显示
-                return;
-            }
-            else if (saveResult.InteractionContext != null
-            && saveResult.InteractionContext.Option.GetInteractionFlag().Count > 0)
-            {// 保存失败，需要用户确认问题
-                //InteractionUtil.DoInteraction(this.View, saveResult, saveOption,
-                //new Action((
-                //formResult, opResult, option) =>
-                //{
-                //    // 用户确认完毕，重新调用保存处理
-                //    this.SaveMaterial(billView, option);
-                //}));
-            }
-            // 保存失败，显示错误信息
-            if (saveResult.IsShowMessage)
-            {
-                saveResult.MergeValidateErrors();
+        //        return;
+        //    }
+        //    else if (saveResult.IsSuccess == true)
+        //    {// 保存成功，直接显示
+        //        return;
+        //    }
+        //    else if (saveResult.InteractionContext != null
+        //    && saveResult.InteractionContext.Option.GetInteractionFlag().Count > 0)
+        //    {// 保存失败，需要用户确认问题
+        //        //InteractionUtil.DoInteraction(this.View, saveResult, saveOption,
+        //        //new Action((
+        //        //formResult, opResult, option) =>
+        //        //{
+        //        //    // 用户确认完毕，重新调用保存处理
+        //        //    this.SaveMaterial(billView, option);
+        //        //}));
+        //    }
+        //    // 保存失败，显示错误信息
+        //    if (saveResult.IsShowMessage)
+        //    {
+        //        saveResult.MergeValidateErrors();
 
-                return;
-            }
-        }
+        //        return;
+        //    }
+        //}
         public static IBillView CreateView(Context ctx, String targetFormId, out IBillViewService billViewService)
 
         {
