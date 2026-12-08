@@ -62,11 +62,24 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
                 IBillViewService billViewService;
 
-                IBillView billView = CreateView(this._context, "PLM_PDM_T_1080100000000000000", out billViewService);
-                billView.Model.SetItemValueByID("FCreatorId", _context.UserId, 0);
-                billView.Model.SetItemValueByID("ResDir", 3226656, 0);
-                billView.Model.SetItemValueByID("CalendarId", 3257420, 0);
-                //billView.Model.SetItemValueByID("FCategoryID", Convert.ToInt64("1080100000000000000AF9B8E9CCA5C5F32".Substring(0, 19)), 0);
+                IBillView billView = CreateView(this._context, "1080100000000000000AF9B8E9CCA5C5F32", out billViewService);
+                billView.Model.SetItemValueByID("FCreatorId", _context.UserId,0);
+                billView.Model.SetItemValueByNumber("ResDir", "3", 0);
+                billView.Model.SetItemValueByNumber("CalendarId", "PLMCal0000004", 0);
+                // 执行计划定时调度时，上下文用户是执行计划的执行人（并非当前登录用户），且上下文没有当前登录组织；
+                // SetItemValueByID 走视图查询加载基础资料，会按当前组织校验查询权限，因此报“没有权限”。
+                // 改为数据服务层直接加载分类对象（不做权限校验）后整体赋值，测试与定时调度均可正常执行。
+                var categoryField = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCategoryID");
+                long categoryId = Convert.ToInt64("1080100000000000000AF9B8E9CCA5C5F32".Substring(0, 19));
+                DynamicObject categoryObj = BusinessDataServiceHelper.LoadSingle(this._context, categoryId, categoryField.RefFormDynamicObjectType);
+                if (categoryObj == null)
+                {
+                    logger.WriteLog("未找到分类基础资料，内码：" + categoryId);
+                }
+                else
+                {
+                    billView.Model.SetValue("FCategoryID", categoryObj, 0);
+                }
 
                 billView.Model.SetValue("FNAME", "12324", 0);
                 billView.Model.SetValue("CODE", "12324", 0);
