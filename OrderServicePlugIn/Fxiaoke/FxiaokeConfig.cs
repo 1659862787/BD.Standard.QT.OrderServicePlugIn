@@ -42,6 +42,13 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         /// </summary>
         public string Filters { get; set; }
 
+        /// <summary>
+        /// 创建物料使用的组织编码（可选列）。执行计划调度上下文没有当前登录组织，
+        /// 新增权限与 PLM 业务类型授权校验都依赖组织，需用该组织补全上下文；未配置时默认取内码 1 的组织。
+        /// 应配置为执行计划执行人有物料新增权限的组织。
+        /// </summary>
+        public string OrgNumber { get; set; }
+
         public static FxiaokeConfig Load(Context ctx, string key = ConfigKey)
         {
             DynamicObjectCollection rows = DBUtils.ExecuteDynamicObject(
@@ -61,7 +68,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 Days = ToInt(row["Days"], 7),
                 ObjectApiName = Convert.ToString(row["ObjectApiName"]),
                 Fields = Convert.ToString(row["Fields"]),
-                Filters = GetOptional(row, "Filters")
+                Filters = GetOptional(row, "Filters"),
+                OrgNumber = GetOptional(row, "OrgNumber")
             };
 
             if (string.IsNullOrWhiteSpace(config.BaseUrl)) config.BaseUrl = "https://open.fxiaoke.com";

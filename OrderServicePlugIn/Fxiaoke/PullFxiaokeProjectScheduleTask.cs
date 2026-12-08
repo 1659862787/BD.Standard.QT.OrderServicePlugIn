@@ -42,6 +42,8 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             try
             {
                 FxiaokeConfig config = FxiaokeConfig.Load(ctx);
+                // 定时调度的上下文没有当前登录组织，新增权限与 PLM 业务类型授权校验都依赖组织，先补全
+                FillCurrentOrganization(ctx, config.OrgNumber, logger);
                 var since = DateTimeOffset.UtcNow.AddDays(-config.Days);
 
                 string result = new FxiaokeClient(config).QueryAll(since);
@@ -99,6 +101,42 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 logger.WriteLog("ERROR: " + ex.Message);
                 //throw; // 抛出异常，避免执行计划假成功
             }
+        }
+
+        /// <summary>
+        /// 定时调度的 Context 没有当前登录组织，会导致新增权限、PLM 业务类型授权校验失败
+        /// （“没有新增当前对象的权限！业务类型授权-没有分配合适的角色!”）。
+        /// 优先按配置的组织编码 OrgNumber 补全，未配置时取内码 1 的组织。
+        /// </summary>
+        private static void FillCurrentOrganization(Context ctx, string orgNumber, Logger logger)
+        {
+            if (ctx.CurrentOrganizationInfo != null && ctx.CurrentOrganizationInfo.ID > 0) return;
+
+            long orgId = string.IsNullOrWhiteSpace(orgNumber)
+                ? 1
+                : OrganizationServiceHelper.GetOrgIdByNumber(ctx, orgNumber);
+            var org = OrganizationServiceHelper.ReadOrgInfoByOrgId(ctx, orgId);
+            if (org == null)
+            {
+                logger.WriteLog("未找到用于补全上下文的组织：" + (string.IsNullOrWhiteSpace(orgNumber) ? orgId.ToString() : orgNumber));
+                return;
+            }
+
+            var functions = new List<long>();
+            if (!string.IsNullOrWhiteSpace(org.OrgFunctions))
+            {
+                functions = new List<long>(Array.ConvertAll(
+                    org.OrgFunctions.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries),
+                    a => Convert.ToInt64(a)));
+            }
+            ctx.CurrentOrganizationInfo = new OrganizationInfo
+            {
+                ID = org.Id,
+                Name = org.Name,
+                FunctionIds = functions,
+                AcctOrgType = org.AcctOrgType
+            };
+            logger.WriteLog("已补全执行计划上下文当前组织：" + org.Number + " " + org.Name);
         }
 
         /// <summary>
