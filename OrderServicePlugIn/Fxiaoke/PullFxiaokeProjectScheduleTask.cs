@@ -79,12 +79,11 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 DynamicObject categoryObj = BusinessDataServiceHelper.LoadSingle(this._context, categoryId, categoryField.RefFormDynamicObjectType);
                 if (categoryObj == null)
                 {
-                    logger.WriteLog("未找到分类基础资料，内码：" + categoryId);
+                    // 分类为空时继续保存会生成 FCATEGORYID=0 的项目，后续 ProjectSave/DomainObjectManager
+                    // 会报 "load domain category error:0,fid error:xxx"，必须中止而不是静默跳过。
+                    throw new Exception("未找到项目分类基础资料，内码：" + categoryId + "，请确认该分类存在（T_PLM_CFG_CATEGORY）");
                 }
-                else
-                {
-                    billView.Model.SetValue("FCategoryID", categoryObj, 0);
-                }
+                billView.Model.SetValue("FCategoryID", categoryObj, 0);
 
                 billView.Model.SetValue("FNAME", "12324", 0);
                 billView.Model.SetValue("CODE", "12324", 0);
@@ -98,6 +97,13 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 foreach (var item in validationErrors)
                 {
                     logger.WriteLog("ERROR: " + item.Message);
+                }
+                if (operationResult.IsSuccess)
+                {
+                    foreach (var item in operationResult.OperateResult)
+                    {
+                        logger.WriteLog("项目保存成功，内码：" + item.PKValue);
+                    }
                 }
 
 
