@@ -145,7 +145,13 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     personMap.Add("B", field_501TK__c__r);
                     personMap.Add("C", field_9Z36r__c__r);
 
-                    List<string> fieldValues = new List<string>();
+                    // A、B 行暂时使用默认字符串 C2 / C3，后续维护时替换为实际取值
+                    List<FieldValueItem> fieldValues = new List<FieldValueItem>();
+                    fieldValues.Add(new FieldValueItem { Key = "A", Value = field_AsAya__c__r, ProjectTemp = "C2" });
+                    fieldValues.Add(new FieldValueItem { Key = "B", Value = field_501TK__c__r, ProjectTemp = "C3" });
+                    fieldValues.Add(new FieldValueItem { Key = "C", Value = field_9Z36r__c__r, ProjectTemp = "C4" });
+
+
 
 
                     string _id = ToText(data["_id"]); // 主键
@@ -170,13 +176,19 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     string lock_status = ToText(data["lock_status"]); // 状态（锁定状态）
                     string lock_status__r = ToText(data["lock_status__r"]); // 状态（锁定状态，显示值）
 
-                    foreach (var kvp in personMap)
+
+
+                    // 循环取值演示
+                    foreach (FieldValueItem item in fieldValues)
                     {
-                        if (!string.IsNullOrWhiteSpace(kvp.Value))
+                        logger.WriteLog("fieldValues：" + item.Key + "," + item.Value + "," + item.ProjectTemp);
+
+                        if (!string.IsNullOrWhiteSpace(item.Value))
                         {
-                            logger.WriteLog("创建项目单据：" + name + "_" + kvp.Key);
-                            CreateBill(ctx, logger, name, field_zSGw3__c + "_" + kvp.Key, field_WUea0__c__r, field_7w1z8__c__r, field_wG4r2__c__r, field_0nfko__c, related_end_customer__c__r, solution_level__c__r, product_category_1__c__r, kvp.Value, estimated_solution_process__c);
+                            logger.WriteLog("创建项目单据：" + name + "_" + item.Key);
+                            CreateBill(ctx, logger, name, field_zSGw3__c + "_" + item.Key, field_WUea0__c__r, field_7w1z8__c__r, field_wG4r2__c__r, field_0nfko__c, related_end_customer__c__r, solution_level__c__r, product_category_1__c__r, item.Value, estimated_solution_process__c);
                         }
+
                     }
                 }
             }
@@ -191,7 +203,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             string formId = Convert.ToString(projectConfigs[0]["formid"]);
             long ResDir_ID = Convert.ToInt64(projectConfigs[0]["ResDir_ID"]);
             long CalendarId_ID = Convert.ToInt64(projectConfigs[0]["CalendarId_ID"]);
-            long ProjectTemp_ID = Convert.ToInt64(projectConfigs[0]["ProjectTemp_ID"]);
+            long ProjectTemp_ID = 0;
 
             IBillViewService billViewService;
             IBillView billView = CreateView(this._context, formId, out billViewService);
@@ -254,7 +266,15 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         }
 
-
+        /// <summary>
+        /// fieldValues 列表元素：技术人员类型（A/B/C）、对应人员数据、模板。
+        /// </summary>
+        private class FieldValueItem
+        {
+            public string Key { get; set; }
+            public string Value { get; set; }
+            public string ProjectTemp { get; set; }
+        }
 
         /// <summary>
         /// 数值字段统一转成整数：兼容数值型与字符串型 double（如 "24.0"），
