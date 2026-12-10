@@ -50,62 +50,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                 logger.WriteLog("返回结果：" + result);
 
                 // 用配置里的 Fields 做全量解析，结果用 string 接收
-                //string parsed = HandleResult(ctx,logger, result, config.Fields);
-
-
-
-                //IBillView billView = CreateMaterialView();
-                //billView.Model.SetItemValueByNumber("FResDir", "3",0);
-                //billView.Model.SetItemValueByNumber("FCalendarId", "PLMCal0000004", 0);
-                //billView.Model.SetItemValueByNumber("NAME", "12324", 0);
-                //billView.Model.SetItemValueByNumber("CODE", "12324", 0);
-                //OperateOption saveOption = OperateOption.Create();
-                //this.SaveMaterial(billView, saveOption);
-
-                IBillViewService billViewService;
-
-                IBillView billView = CreateView(this._context, "1080100000000000000AF9B8E9CCA5C5F32", out billViewService);
-                // 后台模拟视图只触发 OnLoad，不触发 AfterBindData，插件 InitCtrStatus 不会执行，
-                // FModelFlag 会保留元数据默认值 1（模板）；这里显式置 0，确保保存为项目实例。
-                billView.Model.SetValue("FModelFlag", 0);
-                billView.Model.SetItemValueByID("FCreatorId", _context.UserId,0);
-                billView.Model.SetItemValueByNumber("ResDir", "3", 0);
-                billView.Model.SetItemValueByNumber("CalendarId", "PLMCal0000004", 0);
-                // 执行计划定时调度时，上下文用户是执行计划的执行人（并非当前登录用户），且上下文没有当前登录组织；
-                // SetItemValueByID 走视图查询加载基础资料，会按当前组织校验查询权限，因此报“没有权限”。
-                // 改为数据服务层直接加载分类对象（不做权限校验）后整体赋值，测试与定时调度均可正常执行。
-                var categoryField = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCategoryID");
-                long categoryId = Convert.ToInt64("1080100000000000000AF9B8E9CCA5C5F32".Substring(0, 19));
-                DynamicObject categoryObj = BusinessDataServiceHelper.LoadSingle(this._context, categoryId, categoryField.RefFormDynamicObjectType);
-                if (categoryObj == null)
-                {
-                    // 分类为空时继续保存会生成 FCATEGORYID=0 的项目，后续 ProjectSave/DomainObjectManager
-                    // 会报 "load domain category error:0,fid error:xxx"，必须中止而不是静默跳过。
-                    throw new Exception("未找到项目分类基础资料，内码：" + categoryId + "，请确认该分类存在（T_PLM_CFG_CATEGORY）");
-                }
-                billView.Model.SetValue("FCategoryID", categoryObj, 0);
-
-                billView.Model.SetValue("FNAME", "12324", 0);
-                billView.Model.SetValue("CODE", "12324", 0);
-
-                //this.SaveMaterial(billView, saveOption);
-                //IBillModel model = billView.Model;
-                OperateOption saveOption = OperateOption.Create();
-                IOperationResult operationResult = billView.Model.Save();
-                List<Kingdee.BOS.Core.Validation.ValidationErrorInfo> validationErrors = operationResult.ValidationErrors;
-                object value = validationErrors;
-                foreach (var item in validationErrors)
-                {
-                    logger.WriteLog("ERROR: " + item.Message);
-                }
-                if (operationResult.IsSuccess)
-                {
-                    foreach (var item in operationResult.OperateResult)
-                    {
-                        logger.WriteLog("项目保存成功，内码：" + item.PKValue);
-                    }
-                }
-
+                string parsed = HandleResult(ctx,logger, result, config.Fields);
 
             }
             catch (Exception ex)
@@ -200,7 +145,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     personMap.Add("B", field_501TK__c__r);
                     personMap.Add("C", field_9Z36r__c__r);
 
-
+                    List<string> fieldValues = new List<string>();
 
 
                     string _id = ToText(data["_id"]); // 主键
@@ -242,113 +187,70 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         private void CreateBill(Context ctx, Logger logger, string name, string field_zSGw3__c, string field_WUea0__c__r, string field_7w1z8__c__r, string field_wG4r2__c__r, string field_0nfko__c, string related_end_customer__c__r, string solution_level__c__r, string product_category_1__c__r, string person, int estimated_solution_process__c)
         {
-            // 单据属性统一维护在存储过程 QT_PluginConfig 'Project' 中：
-            // formid 用于加载元数据，其余列按“列名 = 单据字段标识”逐项赋值
             DynamicObjectCollection projectConfigs = DBUtils.ExecuteDynamicObject(ctx, "exec QT_PluginConfig 'Project'");
-            if (projectConfigs == null || projectConfigs.Count == 0)
-            {
-                logger.WriteLog("未获取到 Project 配置（exec QT_PluginConfig 'Project'）");
-                return;
-            }
+            string formId = Convert.ToString(projectConfigs[0]["formid"]);
+            long ResDir_ID = Convert.ToInt64(projectConfigs[0]["ResDir_ID"]);
+            long CalendarId_ID = Convert.ToInt64(projectConfigs[0]["CalendarId_ID"]);
+            long ProjectTemp_ID = Convert.ToInt64(projectConfigs[0]["ProjectTemp_ID"]);
 
-            DynamicObject project = projectConfigs[0];
-            string formId = Convert.ToString(project["formid"]);
-            if (string.IsNullOrWhiteSpace(formId))
-            {
-                logger.WriteLog("Project 配置缺少 formid");
-                return;
-            }
-
-            var saveSrv = ServiceHelper.GetService<ISaveService>();
-            FormMetadata meta = MetaDataServiceHelper.Load(ctx, formId) as FormMetadata;
-            if (meta == null)
-            {
-                logger.WriteLog("未找到对应的单据元数据：" + formId);
-                return;
-            }
-
-            DynamicObject model = (DynamicObject)meta.BusinessInfo.GetDynamicObjectType().CreateInstance();
-            var datas = new List<DynamicObject>();
-            if (model == null)
-            {
-                logger.WriteLog("未找到对应的单据数据对象");
-                return;
-            }
+            IBillViewService billViewService;
+            IBillView billView = CreateView(this._context, formId, out billViewService);
+            // 后台模拟视图只触发 OnLoad，不触发 AfterBindData，插件 InitCtrStatus 不会执行，
+            // FModelFlag 会保留元数据默认值 1（模板）；这里显式置 0，确保保存为项目实例。
             int personid = DBUtils.ExecuteScalar<Int32>(ctx, $"select top 1 FUSERID from  T_SEC_USER where FNAME='{person}' and FFORBIDSTATUS='A' ", 0);
 
-            model["CategoryID_Id"] = Convert.ToInt64(formId.Substring(0, 19));
-            model["CREATORID_Id"] = ctx.UserId;
+            billView.Model.SetValue("FModelFlag", 0);
+            //billView.Model.SetItemValueByID("FCreatorId", _context.UserId, 0);
+            billView.Model.SetItemValueByID("FCreatorId", personid, 0);
 
-            #region 调整内容
-            // 排除 formid，其余配置列以 model[列名] = 数据的形式赋值
-            foreach (var configProp in project.DynamicObjectType.Properties)
+            //日历
+            var CalendarId = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCalendarId");
+            DynamicObject FCalendarId = BusinessDataServiceHelper.LoadSingle(this._context, CalendarId_ID, CalendarId.RefFormDynamicObjectType);
+            billView.Model.SetValue("FCalendarId", FCalendarId, 0);
+
+            ////业务类型
+            var categoryField = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCategoryID");
+            long categoryId = Convert.ToInt64(formId.Substring(0, 19));
+            DynamicObject categoryObj = BusinessDataServiceHelper.LoadSingle(this._context, categoryId, categoryField.RefFormDynamicObjectType);
+            billView.Model.SetValue("FCategoryID", categoryObj, 0);
+
+            //模板
+            var ProjectTemp = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FProjectTemp");
+            DynamicObject FProjectTemp = BusinessDataServiceHelper.LoadSingle(this._context, ProjectTemp_ID, ProjectTemp.RefFormDynamicObjectType);
+            billView.Model.SetValue("FProjectTemp", FProjectTemp, 0);
+
+            //文件
+            var ResDir = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FResDir");
+            DynamicObject FResDir = BusinessDataServiceHelper.LoadSingle(this._context, ResDir_ID, ResDir.RefFormDynamicObjectType);
+            billView.Model.SetValue("FResDir", FResDir, 0);
+
+
+            billView.Model.SetValue("FNAME", name, 0);
+            billView.Model.SetValue("FCODE", field_zSGw3__c, 0);
+            billView.Model.SetValue("F_QT_WB1", field_WUea0__c__r, 0);
+            billView.Model.SetValue("F_QT_WB2", field_7w1z8__c__r, 0);
+            billView.Model.SetValue("F_QT_WB3", field_wG4r2__c__r, 0);
+            billView.Model.SetValue("F_QT_WB4", field_0nfko__c, 0);
+            billView.Model.SetValue("F_QT_WB5", related_end_customer__c__r, 0);
+            billView.Model.SetValue("F_QT_WB6", solution_level__c__r, 0);
+            billView.Model.SetValue("F_QT_PRODUCT_TYPE", product_category_1__c__r, 0);
+            billView.Model.SetItemValueByID("F_QT_JCZL2", personid, 0);
+            billView.Model.SetValue("F_QT_SHELF_LIFE_YEAR", estimated_solution_process__c, 0);
+
+
+            OperateOption saveOption = OperateOption.Create();
+            IOperationResult operationResult = billView.Model.Save();
+            List<Kingdee.BOS.Core.Validation.ValidationErrorInfo> validationErrors = operationResult.ValidationErrors;
+            object value = validationErrors;
+            foreach (var item in validationErrors)
             {
-                string fieldKey = configProp.Name;
-                if (string.Equals(fieldKey, "formid", StringComparison.OrdinalIgnoreCase)) continue;
-
-                object value = project[fieldKey];
-                if (value == null || value == DBNull.Value) continue;
-
-                if (!model.DynamicObjectType.Properties.ContainsKey(fieldKey))
-                {
-                    logger.WriteLog("单据不存在字段 [" + fieldKey + "]，已跳过");
-                    continue;
-                }
-                var targetProp = model.DynamicObjectType.Properties[fieldKey];
-
-                try
-                {
-                    Type targetType = targetProp.PropertyType;
-                    if (targetType != null && targetType.IsGenericType
-                        && targetType.GetGenericTypeDefinition() == typeof(Nullable<>))
-                    {
-                        targetType = Nullable.GetUnderlyingType(targetType);
-                    }
-                    if (targetType != null && !targetType.IsInstanceOfType(value))
-                    {
-                        value = Convert.ChangeType(value, targetType);
-                    }
-                    model[fieldKey] = value;
-                }
-                catch (Exception ex)
-                {
-                    logger.WriteLog("Project 配置字段 [" + fieldKey + "] 赋值失败，已跳过：" + ex.Message);
-                }
-            }
-            #endregion 调整内容
-
-
-            #region CRM数据赋值
-
-            model["Code"] = field_zSGw3__c;
-            model["Name"] = name;
-            //model["F_QT_WB1"] = field_WUea0__c__r;
-            //model["F_QT_WB2"] = field_7w1z8__c__r;
-            //model["F_QT_WB3"] = field_wG4r2__c__r;
-            //model["F_QT_WB4"] = field_0nfko__c;
-            //model["F_QT_WB5"] = related_end_customer__c__r;
-            //model["F_QT_WB6"] = solution_level__c__r;
-            //model["F_QT_PRODUCT_TYPE"] = product_category_1__c__r;
-            //model["F_QT_JCZL2_Id"] = personid;
-            //model["F_QT_SHELF_LIFE_YEAR"] = estimated_solution_process__c;
-
-
-            #endregion CRM数据赋值
-
-            datas.Add(model);
-            //IOperationResult operationResult = saveSrv.Save(ctx, meta.BusinessInfo, datas.ToArray());
-            IOperationResult operationResult = BusinessDataServiceHelper.Save(ctx, meta.BusinessInfo, datas.ToArray());
-           
-            logger.WriteLog("保存结果：" + operationResult.IsSuccess);
-            logger.WriteLog("保存结果1：" + operationResult.OperateResult);
-            foreach (var item in operationResult.ValidationErrors)
-            {
-                logger.WriteLog("保存结果错误信息：" + item.Message);
+                logger.WriteLog("项目保存结果错误信息: " + item.Message);
             }
             foreach (var item in operationResult.OperateResult)
             {
                 logger.WriteLog("保存结果信息：" + item.Message);
             }
+            billView.Close();
 
         }
 
@@ -403,115 +305,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             return scalar != null ? scalar.ToString() : value.ToString(Formatting.None);
         }
 
-
-        //private IBillView CreateMaterialView()
-        //{
-        //    // 读取物料的元数据
-        //    FormMetadata meta = MetaDataServiceHelper.Load(_context, "1080100000000000000AF9B8E9CCA5C5F32") as FormMetadata;
-        //    Form form = meta.BusinessInfo.GetForm();
-        //    // 创建用于引入数据的单据view
-        //    Type type = Type.GetType("Kingdee.BOS.Web.Import.ImportBillView,Kingdee.BOS.Web");
-        //    var billView = (IDynamicFormViewService)Activator.CreateInstance(type);
-        //    // 开始初始化billView：
-        //    // 创建视图加载参数对象，指定各种参数，如FormId, 视图(LayoutId)等
-        //    BillOpenParameter openParam = CreateOpenParameter(meta);
-        //    // 动态领域模型服务提供类，通过此类，构建MVC实例
-        //    var provider = form.GetFormServiceProvider();
-        //    billView.Initialize(openParam, provider);
-        //    return billView as IBillView;
-        //}
-
-        //private BillOpenParameter CreateOpenParameter(FormMetadata meta)
-        //{
-        //    Form form = meta.BusinessInfo.GetForm();
-        //    // 指定FormId, LayoutId
-        //    BillOpenParameter openParam = new BillOpenParameter(form.Id, meta.GetLayoutInfo().Id);
-        //    // 数据库上下文
-        //    openParam.Context = this._context;
-        //    // 本单据模型使用的MVC框架
-        //    openParam.ServiceName = form.FormServiceName;
-        //    // 随机产生一个不重复的PageId，作为视图的标识
-        //    openParam.PageId = Guid.NewGuid().ToString();
-        //    // 元数据
-        //    openParam.FormMetaData = meta;
-        //    // 界面状态：新增 (修改、查看)
-        //    openParam.Status = OperationStatus.ADDNEW;
-        //    // 单据主键：本案例演示新建物料，不需要设置主键
-        //    openParam.PkValue = null;
-        //    // 界面创建目的：普通无特殊目的 （为工作流、为下推、为复制等）
-        //    openParam.CreateFrom = CreateFrom.Default;
-        //    // 基础资料分组维度：基础资料允许添加多个分组字段，每个分组字段会有一个分组维度
-        //    // 具体分组维度Id，请参阅 form.FormGroups 属性
-        //    openParam.GroupId = "";
-        //    // 基础资料分组：如果需要为新建的基础资料指定所在分组，请设置此属性
-        //    openParam.ParentId = 0;
-        //    // 单据类型
-        //    openParam.DefaultBillTypeId = "";
-        //    // 业务流程
-        //    openParam.DefaultBusinessFlowId = "";
-        //    // 主业务组织改变时，不用弹出提示界面
-        //    openParam.SetCustomParameter("ShowConfirmDialogWhenChangeOrg", false);
-        //    // 插件
-        //    var plugs = form.CreateFormPlugIns();
-        //    openParam.SetCustomParameter(FormConst.PlugIns, plugs);
-        //    PreOpenFormEventArgs args = new PreOpenFormEventArgs(this._context, openParam);
-        //    foreach (var plug in plugs)
-        //    {// 触发插件PreOpenForm事件，供插件确认是否允许打开界面
-        //        plug.PreOpenForm(args);
-        //    }
-        //    if (args.Cancel == true)
-        //    {// 插件不允许打开界面
-        //     // 本案例不理会插件的诉求，继续....
-        //    }
-        //    // 返回
-        //    return openParam;
-        //}
-
-        //private void SaveMaterial(IBillView billView, OperateOption saveOption)
-        //{
-        //    IOperationResult operationResult = billView.Model.Save();
-
-        //    //Form form = billView.BillBusinessInfo.GetForm();
-        //    //if (form.FormIdDynamicProperty != null)
-        //    //{
-        //    //    form.FormIdDynamicProperty.SetValue(billView.Model.DataObject, form.Id);
-        //    //}
-        //    // 调用保存操作
-        //    IOperationResult saveResult = BusinessDataServiceHelper.Save(
-        //    this._context,
-        //    billView.BillBusinessInfo,
-        //    billView.Model.DataObject,
-        //    saveOption,
-        //    "Save");
-        //    // 显示处理结果
-        //    if (saveResult == null)
-        //    {
-
-        //        return;
-        //    }
-        //    else if (saveResult.IsSuccess == true)
-        //    {// 保存成功，直接显示
-        //        return;
-        //    }
-        //    else if (saveResult.InteractionContext != null
-        //    && saveResult.InteractionContext.Option.GetInteractionFlag().Count > 0)
-        //    {// 保存失败，需要用户确认问题
-        //        //InteractionUtil.DoInteraction(this.View, saveResult, saveOption,
-        //        //new Action((
-        //        //formResult, opResult, option) =>
-        //        //{
-        //        //    // 用户确认完毕，重新调用保存处理
-        //        //    this.SaveMaterial(billView, option);
-        //        //}));
-        //    }
-        //    // 保存失败，显示错误信息
-        //    if (saveResult.IsShowMessage)
-        //    {
-        //        saveResult.MergeValidateErrors();
-
-        //        return;
-        //    }
-        //}
         public static IBillView CreateView(Context ctx, String targetFormId, out IBillViewService billViewService)
 
         {
