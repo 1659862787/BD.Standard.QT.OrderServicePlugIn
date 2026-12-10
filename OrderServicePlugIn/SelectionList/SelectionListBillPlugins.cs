@@ -1,4 +1,5 @@
 ﻿using Kingdee.BOS;
+using Kingdee.BOS.App.Data;
 using Kingdee.BOS.BusinessEntity.BusinessFlow;
 using Kingdee.BOS.Core;
 using Kingdee.BOS.Core.Bill;
@@ -53,22 +54,35 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                     return;
                 }
                 object Id = this.View.Model.DataObject["ID"];
-
+                DynamicObjectCollection Configs = DBUtils.ExecuteDynamicObject(this.Context, "exec QT_PluginConfig 'SelectionList'");
+                string templateID = Convert.ToString(Configs[0]["templateID"]);
                 //string templateID = "87af0bc0-46a4-4bcd-a564-14bbc49ff6ed";
                 //测试环境1203
-                string templateID = "c013819d-b834-4864-8459-5ee93862edbd";
+                //string templateID = "c013819d-b834-4864-8459-5ee93862edbd";
                 //001
                 //string templateID = "b1735abd-9344-49b1-a2b7-782aa262adfa";
-
-
-                
 
                 string pdfExportFileName = GetTdAttachmentName(this.View,
                                     new string[] { Convert.ToString(Id) },
                                     new string[] { templateID });
-                string fileName = GetFileName(pdfExportFileName);
-                string physicalPath = PathUtils.GetPhysicalPath(KeyConst.TEMPFILEPATH, fileName);
-                //importView.RemoveViewSession();
+                string exportFileName = GetFileName(pdfExportFileName);
+                string physicalPath = PathUtils.GetPhysicalPath(KeyConst.TEMPFILEPATH, exportFileName);
+
+                // 自定义附件名称：yyyyMMdd-客户名称-项目名称-选型清单-版本.pdf（扩展名保持 .pdf）
+                DynamicObject customerObj = this.View.Model.GetValue("FCustomerName") as DynamicObject; // 客户（基础资料）
+                string customerName = customerObj == null ? "" : Convert.ToString(customerObj["Name"]);
+                DynamicObject projectObj = this.View.Model.GetValue("FProject") as DynamicObject; // 项目（基础资料）
+                string projectName = projectObj == null ? "" : Convert.ToString(projectObj["Name"]);
+                string version = Convert.ToString(this.View.Model.GetValue("Fversion")); // 版本
+
+                string fileName = string.Format("{0}-{1}-{2}-选型清单-{3}.pdf",
+                    DateTime.Now.ToString("yyyyMMdd"), customerName, projectName, version);
+                // 去掉文件名中的非法字符（如客户/项目名称中带 / : * ? 等）
+                foreach (char invalidChar in Path.GetInvalidFileNameChars())
+                {
+                    fileName = fileName.Replace(invalidChar, '_');
+                }
+
 
                 // 2. 取文件字节，来源按你的业务改：服务器路径/接口返回/临时文件等
                 //string fileName = "合同扫描件.pdf";
@@ -144,8 +158,16 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                 if (this.level > 0)
                 {
                     this.Model.SetValue("FPARENTROWID", this.parentRowId, e.Row);
-                    this.Model.SetItemValueByID("F_masterials", this.masterialId, e.Row);
-                    this.Model.SetItemValueByID("F_qtys", this.qty, e.Row);
+                    this.Model.SetItemValueByID("F_masterial", this.masterialId, e.Row);
+                    this.Model.SetItemValueByID("F_qty", this.qty, e.Row);
+                    //子项行时禁用父物料和父数量字段
+                    this.View.GetFieldEditor("F_masterial", e.Row).Enabled = false;
+                    this.View.GetFieldEditor("F_qty", e.Row).Enabled = false;
+                }
+                else{
+                    //父项行时禁用子物料和子数量字段
+                    this.View.GetFieldEditor("F_masterials", e.Row).Enabled = false;
+                    this.View.GetFieldEditor("F_qtys", e.Row).Enabled = false;
                 }
             }
             this.View.UpdateView("FTreeEntity");
@@ -203,21 +225,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                         e.Cancel = true;
                     }
                     break;
-                //case "FExpandedRow"://展开所有行
-                //    for (int i = 0; i < this.View.Model.GetEntryRowCount("F_QEBI_Entity_4t6"); i++)
-                //    {
-                //        this.View.GetControl<TreeEntryGrid>("F_QEBI_Entity_4t6").ExpandedRow(i);
-                //    }
-                //    break;
-                //case "FCollapsedRow"://折叠所有行
-                //    for (int i = 0; i < this.View.Model.GetEntryRowCount("F_QEBI_Entity_4t6"); i++)
-                //    {
-                //        this.View.GetControl<TreeEntryGrid>("F_QEBI_Entity_4t6").CollapsedRow(i);
-                //    }
-                //    break;
-
-
-
                 default:
                     break;
             }
