@@ -21,7 +21,7 @@ namespace BD.Standard.QT.OrderServicePlugInTest.RDSampling
                 foreach (var dynamicObject in e.DataEntitys)
                 {
                     string billno = dynamicObject["Billno"].ToString();
-                    DynamicObjectCollection FORECASTENTRY = dynamicObject["PLN_FORECASTENTRY"] as DynamicObjectCollection;
+                    DynamicObjectCollection FORECASTENTRY = dynamicObject["TreeEntity"] as DynamicObjectCollection;
                     foreach (var item in FORECASTENTRY)
                     {
                         string srcid = item["F_QT_YFDYID"].ToString();

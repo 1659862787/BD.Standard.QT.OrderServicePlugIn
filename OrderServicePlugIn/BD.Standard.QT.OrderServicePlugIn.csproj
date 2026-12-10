@@ -7,8 +7,8 @@
     <ProjectGuid>{AD55BA7B-2EF0-450C-A57A-CECC43FD2C4C}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>BD.Standard.QT.OrderServicePlugIn17</RootNamespace>
-    <AssemblyName>BD.Standard.QT.OrderServicePlugIn17</AssemblyName>
+    <RootNamespace>BD.Standard.QT.OrderServicePlugIn31</RootNamespace>
+    <AssemblyName>BD.Standard.QT.OrderServicePlugIn31</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
@@ -55,6 +55,18 @@
     </Reference>
     <Reference Include="Kingdee.BOS.BusinessEntity">
       <HintPath>D:\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.BusinessEntity.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.FileServer.Core, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.FileServer.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.FileServer.ProxyService, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.FileServer.ProxyService.dll</HintPath>
+    </Reference>
+    <Reference Include="Kingdee.BOS.Web, Version=8.2.886.8, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Kingdee.BOS.Web.dll</HintPath>
     </Reference>
     <Reference Include="Newtonsoft.Json">
       <HintPath>D:\Program Files (x86)\Kingdee\K3Cloud\WebSite\bin\Newtonsoft.Json.dll</HintPath>
