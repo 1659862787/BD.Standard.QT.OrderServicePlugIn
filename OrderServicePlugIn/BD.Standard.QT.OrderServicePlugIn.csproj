@@ -148,6 +148,8 @@
     <Compile Include="SaleOrder.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SelectionList\SelectionListBillPlugins.cs" />
+    <Compile Include="SelectionList\SelectionListToCrmOperationPlugin.cs" />
+    <Compile Include="SelectionList\SelectionListPushOperationPlugin.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="QT_PluginConfig.sql" />

@@ -66,6 +66,12 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
             {
                 try
                 {
+                    // 未勾选 F_CheckBox1 时不做后续处理
+                    if (!Convert.ToBoolean(this.View.Model.GetValue("F_CheckBox1")))
+                    {
+                        return;
+                    }
+
                     // 1. 检查是否启用文件服务器（管理中心配置）
                     if (!Kingdee.BOS.ServiceHelper.FileServer.FileServerHelper.UsedFileServer(this.Context))
                     {

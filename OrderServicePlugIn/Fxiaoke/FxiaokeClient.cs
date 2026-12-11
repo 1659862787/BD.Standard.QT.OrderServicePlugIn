@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Globalization;
@@ -62,7 +63,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         private string QueryPage(DateTimeOffset sinceUtc, int offset)
         {
-            const string apiPath = "/cgi/crm/v2/data/query";
             string token = GetToken();
             string response = PostQuery(GetQueryBody(sinceUtc, offset), token);
 
@@ -162,13 +162,185 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
         private string PostQuery(string body, string token)
         {
+            return PostWithAuth("/cgi/crm/v2/data/query", body, token);
+        }
+
+        /// <summary>带鉴权头的 POST：authorization(Bearer) + x-fs-ea + x-fs-userid</summary>
+        private string PostWithAuth(string apiPath, string body, string token)
+        {
             string[] headers =
             {
                 "authorization", "Bearer " + token,
                 "x-fs-ea", _config.Ea,
                 "x-fs-userid", _config.EmployeeId
             };
-            return Post("/cgi/crm/v2/data/query", body, headers);
+            return Post(apiPath, body, headers);
+        }
+
+        /// <summary>
+        /// 按单个字段等值查询对象数据（单页最多 PageSize 条），返回原始响应。
+        /// 用于按“项目编码”定位 CRM 项目。
+        /// </summary>
+        public string QueryByField(string fieldName, string fieldValue, string fields)
+        {
+            string body = GetQueryByFieldBody(fieldName, fieldValue, fields);
+            string response = PostWithAuth("/cgi/crm/v2/data/query", body, GetToken());
+
+            // 令牌失效时刷新一次再重试
+            if (!IsOk(response) && IsTokenInvalid(response))
+            {
+                lock (_tokenLock)
+                {
+                    RefreshTokenLocked();
+                }
+
+                response = PostWithAuth("/cgi/crm/v2/data/query", body, GetToken());
+            }
+
+            return response;
+        }
+
+        private string GetQueryByFieldBody(string fieldName, string fieldValue, string fields)
+        {
+            JArray projection = new JArray();
+            string[] fieldList = (fields ?? string.Empty).Split(
+                new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < fieldList.Length; i++)
+            {
+                string field = fieldList[i].Trim();
+                if (field.Length > 0) projection.Add(field);
+            }
+
+            JObject body = new JObject
+            {
+                ["returnTotalNum"] = 1,
+                ["includeNull"] = false,
+                ["data"] = new JObject
+                {
+                    ["find_explicit_total_num"] = true,
+                    ["dataObjectApiName"] = _config.ObjectApiName,
+                    ["search_query_info"] = new JObject
+                    {
+                        ["offset"] = 0,
+                        ["limit"] = 1,
+                        ["filters"] = new JArray
+                        {
+                            new JObject
+                            {
+                                ["field_name"] = fieldName,
+                                ["operator"] = "EQ",
+                                ["field_values"] = new JArray { fieldValue }
+                            }
+                        },
+                        ["fieldProjection"] = projection
+                    }
+                }
+            };
+
+            return body.ToString(Formatting.None);
+        }
+
+        /// <summary>
+        /// 修改对象数据中的单个字段。
+        /// 请求体：{"data":{"object_data":{"_id":"...","dataObjectApiName":"...","字段":值}}}
+        /// 显式关闭审批流/工作流触发，避免数据回写引发额外业务流转。
+        /// </summary>
+        public string UpdateField(string id, string fieldName, object value)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentNullException("id");
+            if (string.IsNullOrWhiteSpace(fieldName)) throw new ArgumentNullException("fieldName");
+
+            JObject objectData = new JObject
+            {
+                ["_id"] = id,
+                ["dataObjectApiName"] = _config.ObjectApiName
+            };
+            // 用 new JValue((object)null) 生成 JSON null，兼容旧版 Newtonsoft.Json
+            objectData[fieldName] = value == null ? new JValue((object)null) : JToken.FromObject(value);
+
+            JObject body = new JObject
+            {
+                ["triggerWorkFlow"] = false,
+                ["triggerApprovalFlow"] = false,
+                ["data"] = new JObject
+                {
+                    ["object_data"] = objectData
+                }
+            };
+
+            string requestBody = body.ToString(Formatting.None);
+            string response = PostWithAuth("/cgi/crm/v2/data/update", requestBody, GetToken());
+
+            // 令牌失效时刷新一次再重试
+            if (!IsOk(response) && IsTokenInvalid(response))
+            {
+                lock (_tokenLock)
+                {
+                    RefreshTokenLocked();
+                }
+
+                response = PostWithAuth("/cgi/crm/v2/data/update", requestBody, GetToken());
+            }
+
+            return response;
+        }
+
+        /// <summary>按 JSON 的 errorCode 判断是否成功（无法解析时回退字符串判断）</summary>
+        public static bool IsSuccess(string response)
+        {
+            if (string.IsNullOrWhiteSpace(response)) return false;
+
+            try
+            {
+                JObject root = JObject.Parse(response);
+                JToken code = root["errorCode"];
+                return code != null && Convert.ToInt64(code) == 0;
+            }
+            catch
+            {
+                return IsOk(response);
+            }
+        }
+
+        /// <summary>取错误信息（errorMessage / errorDescription），无则返回原始响应</summary>
+        public static string GetErrorMessage(string response)
+        {
+            if (string.IsNullOrWhiteSpace(response)) return "接口无响应";
+
+            try
+            {
+                JObject root = JObject.Parse(response);
+                string message = Convert.ToString(root["errorMessage"]);
+                if (string.IsNullOrWhiteSpace(message))
+                    message = Convert.ToString(root["errorDescription"]);
+                return string.IsNullOrWhiteSpace(message) ? response : message;
+            }
+            catch
+            {
+                return response;
+            }
+        }
+
+        /// <summary>从查询响应 data.dataList[0] 中取 _id</summary>
+        public static string GetFirstRecordId(string response)
+        {
+            if (string.IsNullOrWhiteSpace(response)) return null;
+
+            try
+            {
+                JToken dataList = JObject.Parse(response).SelectToken("data.dataList");
+                if (dataList != null && dataList.Type == JTokenType.Array && dataList.HasValues)
+                {
+                    JToken id = dataList[0]["_id"];
+                    if (id != null && id.Type != JTokenType.Null) return id.ToString();
+                }
+            }
+            catch
+            {
+                // 响应不是合法 JSON 时按未找到处理
+            }
+
+            return null;
         }
 
         /// <summary>headers 为偶数个键值对：name, value, name, value ...</summary>

@@ -88,18 +88,32 @@ if @formid='Fxiaoke'
 if @formid='Project'
 	begin
 		select
-			'1080100000000000000AF9B8E9CCA5C5F32' C2,
 			1 CreateOrgId_Id,
 			545691 ResDir_ID,
-			547341 CalendarId_ID,
-			547235 ProjectTemp_ID
+			547341 CalendarId_ID
 	end
+--选型清单回写纷享销客项目字段
+--@套打模版id
+--@CrmFieldName  要修改的纷享销客项目对象(NewOpportunityObj)字段 apiName，例如 'field_GLn54__c'
+--@CrmFieldValue 修改后的值，支持 {ProjectCode} 占位符
 if @formid='SelectionList'
 	begin
 		select
-			'87af0bc0-46a4-4bcd-a564-14bbc49ff6ed' templateID
+			'87af0bc0-46a4-4bcd-a564-14bbc49ff6ed' templateID,
+			'' CrmFieldName,        -- TODO 填写要修改的字段 apiName
+			'' CrmFieldValue        -- TODO 填写目标值
 	end
-
+--选型清单保存后按明细行下推
+--@TargetFormId      下推目标单据 FormId（必填）
+--@RuleKey           转换规则 Id/Key，为空时取默认规则
+--@MaterialTextField 物料上用于判断是否有数据的文本字段标识（必填）
+if @formid='SelectionListPush'
+	begin
+		select
+			'' TargetFormId,        -- TODO 填写下推目标单据 FormId
+			'' RuleKey,             -- 可空，空则取默认转换规则
+			'' MaterialTextField    -- TODO 填写物料文本字段标识
+	end
 
 
 end
