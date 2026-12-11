@@ -26,7 +26,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
     /// 选型清单保存操作插件：单据已审核且勾选 F_CheckBox1 时，按树形单据体 FTreeEntity
     /// 中层级（F_ora_Level）=1 的明细行下推目标单据。
     ///
-    /// 仅下推“物料 F_masterials 上指定文本字段有值”的明细行；没有数据的行不下推。
+    /// 仅下推“物料 F_masterials 上指定字段为空”的明细行；字段有值的行不下推。
     ///
     /// 配置读取自存储过程 QT_PluginConfig 参数 'SelectionList'：
     ///   TargetFormId      —— 下推目标单据 FormId（必填）
@@ -98,15 +98,15 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                         continue;
                     }
 
-                    // 3. 筛选层级=1、且物料文本字段有数据的明细行
+                    // 3. 筛选层级=1、且物料目标字段为空的明细行（为空才下推）
                     List<DynamicObject> rowsToPush = new List<DynamicObject>();
                     foreach (DynamicObject entry in entries)
                     {
                         if (Convert.ToInt32(entry[LevelField]) != TargetLevel) continue;
 
-                        if (!MaterialHasText(entry, config.MaterialTextField, logger))
+                        if (!ShouldPushRow(entry, config.MaterialTextField, logger))
                         {
-                            logger.WriteLog(string.Format("层级{0}明细物料文本字段 {1} 无数据，该行不下推",
+                            logger.WriteLog(string.Format("层级{0}明细物料字段 {1} 有值，该行不下推",
                                 TargetLevel, config.MaterialTextField));
                             continue;
                         }
@@ -136,15 +136,15 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
         }
 
         /// <summary>
-        /// 判断明细行物料（F_masterials）上指定文本字段是否有数据。
-        /// 物料字段可能是单选/多选基础资料，逐个加载后判断。
+        /// 判断明细行是否需要下推：物料（F_masterials）上指定字段为空则下推，有值则不下推。
+        /// 物料字段可能是单选/多选基础资料，逐个加载后判断；任一物料为空即下推。
         /// </summary>
-        private bool MaterialHasText(DynamicObject entry, string textField, Logger logger)
+        private bool ShouldPushRow(DynamicObject entry, string fieldName, Logger logger)
         {
             List<long> materialIds = GetMaterialIds(entry);
             if (materialIds.Count == 0)
             {
-                logger.WriteLog("明细行未解析到物料（" + MaterialField + "），该行不下推");
+                logger.WriteLog("明细行未解析到物料（" + MaterialField + "），无法判断，该行不下推");
                 return false;
             }
 
@@ -168,11 +168,93 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                     continue;
                 }
 
-                if (material == null) continue;
-                if (!string.IsNullOrWhiteSpace(GetString(material, textField))) return true;
+                if (material == null)
+                {
+                    logger.WriteLog("物料加载为空：" + materialId);
+                    continue;
+                }
+
+                string materialCode = GetString(material, "Number", "FNumber");
+                string fieldValue = GetMaterialFieldValue(material, materialId, fieldName, logger);
+
+                logger.WriteLog(string.Format("物料编码：{0}，字段 {1} 的值：{2}",
+                    string.IsNullOrWhiteSpace(materialCode) ? materialId.ToString() : materialCode,
+                    fieldName,
+                    IsEmptyValue(fieldValue) ? "（空）" : fieldValue));
+
+                // 字段为空 → 该行需要下推
+                if (IsEmptyValue(fieldValue)) return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 读取物料字段值：先按数据包属性名取（兼容 Key→PropertyName，如 FRefCost→RefCost）；
+        /// 取不到时再按数据库字段名查询物料库存表（参考成本 FRefCost 位于 T_BD_MATERIALSTOCK）。
+        /// </summary>
+        private string GetMaterialFieldValue(DynamicObject material, long materialId,
+            string fieldName, Logger logger)
+        {
+            object raw = GetValue(material, fieldName);
+            if (raw == null && fieldName.Length > 1
+                && (fieldName[0] == 'F' || fieldName[0] == 'f'))
+            {
+                // 字段标识与数据包属性名不同时（标准字段常见，如 FRefCost → RefCost）
+                raw = GetValue(material, fieldName.Substring(1));
+            }
+
+            if (raw != null) return Convert.ToString(raw);
+
+            object stockValue = GetMaterialStockValue(materialId, fieldName, logger);
+            if (stockValue != null) return Convert.ToString(stockValue);
+
+            return string.Empty;
+        }
+
+        /// <summary>读取物料库存表（T_BD_MATERIALSTOCK）字段，如参考成本 FREFCOST</summary>
+        private object GetMaterialStockValue(long materialId, string fieldName, Logger logger)
+        {
+            string column = GetMaterialStockColumn(fieldName);
+            if (column == null) return null;
+
+            string sql = string.Format(
+                "SELECT TOP 1 {0} AS FieldValue FROM T_BD_MATERIALSTOCK WHERE FMATERIALID = {1}",
+                column, materialId);
+
+            try
+            {
+                DynamicObjectCollection rows = DBUtils.ExecuteDynamicObject(this.Context, sql);
+                if (rows == null || rows.Count == 0) return null;
+                return GetValue(rows[0], "FieldValue");
+            }
+            catch (Exception ex)
+            {
+                logger.WriteLog("查询物料库存字段失败（物料 " + materialId + "，" + fieldName + "）：" + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>物料库存表中的字段映射（字段标识/属性名 → 数据库列名）</summary>
+        private static string GetMaterialStockColumn(string fieldName)
+        {
+            if (string.Equals(fieldName, "FRefCost", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(fieldName, "RefCost", StringComparison.OrdinalIgnoreCase))
+            {
+                return "FREFCOST";
+            }
+
+            return null;
+        }
+
+        /// <summary>字段值是否为空：null/空白，或数值 0 都视为空</summary>
+        private static bool IsEmptyValue(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return true;
+
+            decimal number;
+            return decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out number)
+                   && number == 0;
         }
 
         private BaseDataField GetMaterialField()
@@ -308,7 +390,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
             }
 
             logger.WriteLog(string.Format("单据 {0} 下推成功，明细行 {1} 行，目标单据 {2} 张",
-                Convert.ToString(bill["BillNo"]), rows.Count, targets.Length));
+                Convert.ToString(bill["Number"]), rows.Count, targets.Length));
         }
 
         private ConvertRuleElement ResolveConvertRule(string sourceFormId, string targetFormId, string ruleKey)
