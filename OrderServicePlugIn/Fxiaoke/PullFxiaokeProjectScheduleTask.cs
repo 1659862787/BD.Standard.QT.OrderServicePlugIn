@@ -143,12 +143,16 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     string field_501TK__c__r = ToText(data["field_501TK__c__r"]); // 技术人员-B（显示值）
                     string field_9Z36r__c__r = ToText(data["field_9Z36r__c__r"]); // 技术人员-C（显示值）
 
+                    string plm_project_type__c = ToText(data["plm_project_type__c"]); // PLMA项目类型A
+                    string plm_b_project_type__c = ToText(data["plm_b_project_type__c"]); // PLM项目类型B
+                    string plm_c_project_type__c = ToText(data["plm_c_project_type__c"]); // PLM项目类型C
+
 
                     // A、B 行暂时使用默认字符串 C2 / C3，后续维护时替换为实际取值
                     List<FieldValueItem> fieldValues = new List<FieldValueItem>();
-                    fieldValues.Add(new FieldValueItem { Key = "A", Value = field_AsAya__c__r, ProjectTemp = "C2" });
-                    fieldValues.Add(new FieldValueItem { Key = "B", Value = field_501TK__c__r, ProjectTemp = "C3" });
-                    fieldValues.Add(new FieldValueItem { Key = "C", Value = field_9Z36r__c__r, ProjectTemp = "C4" });
+                    fieldValues.Add(new FieldValueItem { Key = "A", Value = field_AsAya__c__r, ProjectTemp = plm_project_type__c });
+                    fieldValues.Add(new FieldValueItem { Key = "B", Value = field_501TK__c__r, ProjectTemp = plm_b_project_type__c });
+                    fieldValues.Add(new FieldValueItem { Key = "C", Value = field_9Z36r__c__r, ProjectTemp = plm_c_project_type__c });
 
                     string _id = ToText(data["_id"]); // 主键
                     string name = ToText(data["name"]); //   
@@ -175,7 +179,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     // 循环取值演示
                     foreach (FieldValueItem item in fieldValues)
                     {
-                        if (!string.IsNullOrWhiteSpace(item.Value))
+                        if (!string.IsNullOrWhiteSpace(item.Value)&&!string.IsNullOrWhiteSpace(item.ProjectTemp))
                         {
                             logger.WriteLog("创建项目单据：" + name + "_" + item.Key);
                             CreateBill(ctx, logger, name, field_zSGw3__c + "_" + item.Key, field_WUea0__c__r, field_7w1z8__c__r, field_wG4r2__c__r, field_0nfko__c, related_end_customer__c__r, solution_level__c__r, product_category_1__c__r, item.Value, estimated_solution_process__c, item.ProjectTemp);
