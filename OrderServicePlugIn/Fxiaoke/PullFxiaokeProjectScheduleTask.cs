@@ -181,7 +181,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     {
                         if (!string.IsNullOrWhiteSpace(item.Value)&&!string.IsNullOrWhiteSpace(item.ProjectTemp))
                         {
-                            logger.WriteLog("创建项目单据：" + name + "_" + item.Key);
+                            logger.WriteLog("创建项目单据：" + name + "_" + item.Key+",业务类型："+item.ProjectTemp);
                             CreateBill(ctx, logger, name, field_zSGw3__c + "_" + item.Key, field_WUea0__c__r, field_7w1z8__c__r, field_wG4r2__c__r, field_0nfko__c, related_end_customer__c__r, solution_level__c__r, product_category_1__c__r, item.Value, estimated_solution_process__c, item.ProjectTemp);
                         }
 
@@ -203,9 +203,10 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             DynamicObjectCollection formIds = DBUtils.ExecuteDynamicObject(ctx, $"SELECT o.FID AS FormId, l.FNAME AS 名称\r\nFROM T_META_OBJECTTYPE o\r\nJOIN T_META_OBJECTTYPE_L l\r\n  ON o.FID = l.FID AND l.FLOCALEID = 2052\r\nWHERE l.FNAME LIKE '%业务类型_{ProjectTempCode}%'\r\nORDER BY o.FID;");
             if (formIds.Count == 0)
             {
-                logger.WriteLog("未找到对应的项目模板：" + ProjectTempCode);
+                logger.WriteLog("未找到对应的formid：" + ProjectTempCode);
                 return;
             }
+            logger.WriteLog("查询到对应的formid：" + formIds[0]["FormId"].ToString());
 
 
             DynamicObjectCollection ProjectTempID = DBUtils.ExecuteDynamicObject(ctx, $"select top 1 b.FID  from  T_PLM_CFG_CATEGORY a\r\ninner join T_PLM_PDM_BASE b on a.FID=b.FCATEGORYID\r\ninner join T_PLM_PDM_BASE_X c on b.FID=c.FID\r\nwhere  a.Fcode ='{ProjectTempCode}'  and FMODELFLAG=1\r\norder by b.FCREATEDATE desc");
@@ -223,8 +224,9 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             int personid = DBUtils.ExecuteScalar<Int32>(ctx, $"select top 1 FUSERID from  T_SEC_USER where FNAME='{person}' and FFORBIDSTATUS='A' ", 0);
 
             billView.Model.SetValue("FModelFlag", 0);
-            billView.Model.SetItemValueByID("FCreatorId", _context.UserId, 0);
-            //billView.Model.SetItemValueByID("FCreatorId", personid, 0);
+            //billView.Model.SetItemValueByID("FCreatorId", _context.UserId, 0);
+            logger.WriteLog("项目单据创建人员：" + person);
+            billView.Model.SetItemValueByID("FCreatorId", personid, 0);
 
             //日历
             var CalendarId = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCalendarId");
