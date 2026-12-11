@@ -16,7 +16,7 @@ using System.Linq;
 namespace BD.Standard.QT.OrderServicePlugIn.ECR_ECN
 {
     [Kingdee.BOS.Util.HotUpdate]
-    [Description("ECR-ECN列表(执行人分组)")]
+    [Description("【弃用】ECR-ECN列表(执行人分组)")]
     public class ECRBillListPlugin : AbstractPLMListPlugIn
     {
 

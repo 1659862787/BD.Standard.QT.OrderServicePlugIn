@@ -97,7 +97,7 @@ if @formid='Project'
 if @formid='SelectionList'
 	begin
 		select
-			'b1735abd-9344-49b1-a2b7-782aa262adfa' templateID
+			'87af0bc0-46a4-4bcd-a564-14bbc49ff6ed' templateID
 	end
 
 

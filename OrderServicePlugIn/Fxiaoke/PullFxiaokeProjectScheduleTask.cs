@@ -2,6 +2,7 @@ using BD.Standard.FOM.Program.Utils;
 using Kingdee.BOS;
 using Kingdee.BOS.App;
 using Kingdee.BOS.App.Data;
+using Kingdee.BOS.BusinessEntity.BusinessFlow;
 using Kingdee.BOS.Contracts;
 using Kingdee.BOS.Core;
 using Kingdee.BOS.Core.Bill;
@@ -21,6 +22,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
+using System.Xml.Linq;
 
 namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 {
@@ -173,8 +175,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
                     // 循环取值演示
                     foreach (FieldValueItem item in fieldValues)
                     {
-                        logger.WriteLog("fieldValues：" + item.Key + "," + item.Value + "," + item.ProjectTemp);
-
                         if (!string.IsNullOrWhiteSpace(item.Value))
                         {
                             logger.WriteLog("创建项目单据：" + name + "_" + item.Key);
@@ -192,9 +192,18 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
         private void CreateBill(Context ctx, Logger logger, string name, string field_zSGw3__c, string field_WUea0__c__r, string field_7w1z8__c__r, string field_wG4r2__c__r, string field_0nfko__c, string related_end_customer__c__r, string solution_level__c__r, string product_category_1__c__r, string person, int estimated_solution_process__c,string ProjectTempCode)
         {
             DynamicObjectCollection projectConfigs = DBUtils.ExecuteDynamicObject(ctx, "exec QT_PluginConfig 'Project'");
-            string formId = Convert.ToString(projectConfigs[0][ProjectTempCode]);
             long ResDir_ID = Convert.ToInt64(projectConfigs[0]["ResDir_ID"]);
             long CalendarId_ID = Convert.ToInt64(projectConfigs[0]["CalendarId_ID"]);
+
+
+            DynamicObjectCollection formIds = DBUtils.ExecuteDynamicObject(ctx, $"SELECT o.FID AS FormId, l.FNAME AS 名称\r\nFROM T_META_OBJECTTYPE o\r\nJOIN T_META_OBJECTTYPE_L l\r\n  ON o.FID = l.FID AND l.FLOCALEID = 2052\r\nWHERE l.FNAME LIKE '%业务类型_{ProjectTempCode}%'\r\nORDER BY o.FID;");
+            if (formIds.Count == 0)
+            {
+                logger.WriteLog("未找到对应的项目模板：" + ProjectTempCode);
+                return;
+            }
+
+
             DynamicObjectCollection ProjectTempID = DBUtils.ExecuteDynamicObject(ctx, $"select top 1 b.FID  from  T_PLM_CFG_CATEGORY a\r\ninner join T_PLM_PDM_BASE b on a.FID=b.FCATEGORYID\r\ninner join T_PLM_PDM_BASE_X c on b.FID=c.FID\r\nwhere  a.Fcode ='{ProjectTempCode}'  and FMODELFLAG=1\r\norder by b.FCREATEDATE desc");
             if (ProjectTempID.Count== 0)
             {
@@ -204,14 +213,14 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
             long ProjectTemp_ID = Convert.ToInt64(ProjectTempID[0]["FID"]);
 
             IBillViewService billViewService;
-            IBillView billView = CreateView(this._context, formId, out billViewService);
+            IBillView billView = CreateView(this._context, formIds[0]["FormId"].ToString(), out billViewService);
             // 后台模拟视图只触发 OnLoad，不触发 AfterBindData，插件 InitCtrStatus 不会执行，
             // FModelFlag 会保留元数据默认值 1（模板）；这里显式置 0，确保保存为项目实例。
             int personid = DBUtils.ExecuteScalar<Int32>(ctx, $"select top 1 FUSERID from  T_SEC_USER where FNAME='{person}' and FFORBIDSTATUS='A' ", 0);
 
             billView.Model.SetValue("FModelFlag", 0);
-            //billView.Model.SetItemValueByID("FCreatorId", _context.UserId, 0);
-            billView.Model.SetItemValueByID("FCreatorId", personid, 0);
+            billView.Model.SetItemValueByID("FCreatorId", _context.UserId, 0);
+            //billView.Model.SetItemValueByID("FCreatorId", personid, 0);
 
             //日历
             var CalendarId = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCalendarId");
@@ -220,7 +229,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.Fxiaoke
 
             ////业务类型
             var categoryField = (Kingdee.BOS.Core.Metadata.FieldElement.BaseDataField)billView.BillBusinessInfo.GetField("FCategoryID");
-            long categoryId = Convert.ToInt64(formId.Substring(0, 19));
+            long categoryId = Convert.ToInt64(formIds[0]["FormId"].ToString().Substring(0, 19));
             DynamicObject categoryObj = BusinessDataServiceHelper.LoadSingle(this._context, categoryId, categoryField.RefFormDynamicObjectType);
             billView.Model.SetValue("FCategoryID", categoryObj, 0);
 

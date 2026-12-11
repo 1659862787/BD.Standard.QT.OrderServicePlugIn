@@ -1,4 +1,5 @@
-﻿using Kingdee.BOS;
+﻿using BD.Standard.FOM.Program.Utils;
+using Kingdee.BOS;
 using Kingdee.BOS.App.Data;
 using Kingdee.BOS.BusinessEntity.BusinessFlow;
 using Kingdee.BOS.Core;
@@ -7,6 +8,7 @@ using Kingdee.BOS.Core.Bill.PlugIn;
 using Kingdee.BOS.Core.DynamicForm;
 using Kingdee.BOS.Core.DynamicForm.PlugIn.Args;
 using Kingdee.BOS.Core.Import;
+using Kingdee.BOS.Core.List;
 using Kingdee.BOS.Core.Metadata;
 using Kingdee.BOS.Core.Metadata.FormElement;
 using Kingdee.BOS.Core.NotePrint;
@@ -32,12 +34,27 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
         private string masterialId = "";//父项物料ID
         private decimal qty = 0;//父项物料数量
 
+        Logger logger = new Logger(@"C:\BdStandPlugin\SelectionList", DateTime.Now.ToString("yyyy-MM-dd") + ".txt");
         public override void AfterBarItemClick(AfterBarItemClickEventArgs e)
         {
             base.AfterBarItemClick(e);
-            if (e.BarItemKey== "tbSplitSave")
+            if (e.BarItemKey== "FchangeSelect")
             {
-           
+                string fsrcfid = this.View.Model.GetValue("Fsrcid").ToString();
+                var listShowParameter = new ListShowParameter();
+                listShowParameter.FormId = "UNW_SelectionList";
+                listShowParameter.PageId = Guid.NewGuid().ToString();
+                listShowParameter.ParentPageId = this.View.PageId;
+                listShowParameter.OpenStyle.ShowType = ShowType.Floating;
+                listShowParameter.HideListMenu = false;
+                listShowParameter.IsShowQuickFilter = true;
+                listShowParameter.MultiSelect = false;
+                listShowParameter.IsShowUsed = false;
+                listShowParameter.IsShowApproved = false;
+                // 给列表设置固定过滤条件
+                listShowParameter.ListFilterParameter.Filter = string.Format($"Fsrcid='{fsrcfid}'");
+
+                this.View.ShowForm(listShowParameter);
             }
            
         }
@@ -47,67 +64,70 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
             
             if (e.Operation.Operation.EqualsIgnoreCase("Save"))
             {
-                // 1. 检查是否启用文件服务器（管理中心配置）
-                if (!Kingdee.BOS.ServiceHelper.FileServer.FileServerHelper.UsedFileServer(this.Context))
+                try
                 {
-                    this.View.ShowMessage("未启用文件服务器，无法上传附件。");
-                    return;
+                    // 1. 检查是否启用文件服务器（管理中心配置）
+                    if (!Kingdee.BOS.ServiceHelper.FileServer.FileServerHelper.UsedFileServer(this.Context))
+                    {
+                        this.View.ShowMessage("未启用文件服务器，无法上传附件。");
+                        return;
+                    }
+                    object Id = this.View.Model.DataObject["ID"];
+                    DynamicObjectCollection Configs = DBUtils.ExecuteDynamicObject(this.Context, "exec QT_PluginConfig 'SelectionList'");
+                    string templateID = Convert.ToString(Configs[0]["templateID"]);
+                    //string templateID = "87af0bc0-46a4-4bcd-a564-14bbc49ff6ed";  //开发
+                    //string templateID = "c013819d-b834-4864-8459-5ee93862edbd";  //测试环境1203
+                    //string templateID = "b1735abd-9344-49b1-a2b7-782aa262adfa";  //001
+
+                    string pdfExportFileName = GetTdAttachmentName(this.View,
+                                        new string[] { Convert.ToString(Id) },
+                                        new string[] { templateID });
+                    string exportFileName = GetFileName(pdfExportFileName);
+                    string physicalPath = PathUtils.GetPhysicalPath(KeyConst.TEMPFILEPATH, exportFileName);
+
+                    // 自定义附件名称：yyyyMMdd-客户名称-项目名称-选型清单-版本.pdf（扩展名保持 .pdf）
+                    DynamicObject customerObj = this.View.Model.GetValue("FCustomer") as DynamicObject; // 客户（基础资料）
+                    string customerName = customerObj == null ? "" : Convert.ToString(customerObj["Name"]);
+                    DynamicObject projectObj = this.View.Model.GetValue("FProject") as DynamicObject; // 项目（基础资料）
+                    string projectName = projectObj == null ? "" : Convert.ToString(projectObj["Name"]);
+                    string version = Convert.ToString(this.View.Model.GetValue("Fversion")); // 版本
+
+                    string fileName = string.Format("{0}-{1}-{2}-选型清单-{3}.pdf",
+                        DateTime.Now.ToString("yyyyMMdd"), customerName, projectName, version);
+                    // 去掉文件名中的非法字符（如客户/项目名称中带 / : * ? 等）
+                    foreach (char invalidChar in Path.GetInvalidFileNameChars())
+                    {
+                        fileName = fileName.Replace(invalidChar, '_');
+                    }
+
+                    // 2. 取文件字节，来源按你的业务改：服务器路径/接口返回/临时文件等
+                    //string fileName = "合同扫描件.pdf";
+                    byte[] dataBuff = System.IO.File.ReadAllBytes(physicalPath);
+                    var result = this.UploadToFileServer(fileName, dataBuff); // 同上 helper
+                    if (result.Success)
+                    {
+                        // 保存前赋值，值会进入本次保存的数据包，随保存一起落库
+                        this.View.Model.SetValue("Ffile", result.FileId);
+                        this.View.UpdateView("Ffile");
+                    }
+                    //选型清单原型单据id,转换携带，贯穿整个变更单据
+                    if (this.View.Model.GetValue("Fsrcid").ToString().IsNullOrEmptyOrWhiteSpace())
+                    {
+                        this.View.Model.SetValue("Fsrcid", Id);
+                    }
+                     
+                   
                 }
-                object Id = this.View.Model.DataObject["ID"];
-                DynamicObjectCollection Configs = DBUtils.ExecuteDynamicObject(this.Context, "exec QT_PluginConfig 'SelectionList'");
-                string templateID = Convert.ToString(Configs[0]["templateID"]);
-                //string templateID = "87af0bc0-46a4-4bcd-a564-14bbc49ff6ed";
-                //测试环境1203
-                //string templateID = "c013819d-b834-4864-8459-5ee93862edbd";
-                //001
-                //string templateID = "b1735abd-9344-49b1-a2b7-782aa262adfa";
-
-                string pdfExportFileName = GetTdAttachmentName(this.View,
-                                    new string[] { Convert.ToString(Id) },
-                                    new string[] { templateID });
-                string exportFileName = GetFileName(pdfExportFileName);
-                string physicalPath = PathUtils.GetPhysicalPath(KeyConst.TEMPFILEPATH, exportFileName);
-
-                // 自定义附件名称：yyyyMMdd-客户名称-项目名称-选型清单-版本.pdf（扩展名保持 .pdf）
-                DynamicObject customerObj = this.View.Model.GetValue("FCustomerName") as DynamicObject; // 客户（基础资料）
-                string customerName = customerObj == null ? "" : Convert.ToString(customerObj["Name"]);
-                DynamicObject projectObj = this.View.Model.GetValue("FProject") as DynamicObject; // 项目（基础资料）
-                string projectName = projectObj == null ? "" : Convert.ToString(projectObj["Name"]);
-                string version = Convert.ToString(this.View.Model.GetValue("Fversion")); // 版本
-
-                string fileName = string.Format("{0}-{1}-{2}-选型清单-{3}.pdf",
-                    DateTime.Now.ToString("yyyyMMdd"), customerName, projectName, version);
-                // 去掉文件名中的非法字符（如客户/项目名称中带 / : * ? 等）
-                foreach (char invalidChar in Path.GetInvalidFileNameChars())
+                catch (Exception ex)
                 {
-                    fileName = fileName.Replace(invalidChar, '_');
+                    this.View.ShowErrMessage(ex.Message);
                 }
-
-
-                // 2. 取文件字节，来源按你的业务改：服务器路径/接口返回/临时文件等
-                //string fileName = "合同扫描件.pdf";
-                byte[] dataBuff = System.IO.File.ReadAllBytes(physicalPath);
-                var result = this.UploadToFileServer(fileName, dataBuff); // 同上 helper
-                if (result.Success)
-                {
-                    // 保存前赋值，值会进入本次保存的数据包，随保存一起落库
-                    this.View.Model.SetValue("Ffile", result.FileId);
-                    this.View.UpdateView("Ffile");
-                }
+                
             }
         }
 
             
-        
-
-        public override void BeforeDoOperation(BeforeDoOperationEventArgs e)
-        {
-            base.BeforeDoOperation(e);
-            if (e.Operation.FormOperation.Operation.EqualsIgnoreCase("Save"))
-            {
-               
-            }
-        }
+  
 
         /// <summary>分段上传到文件服务器（官方示例：每段4096字节）</summary>
         private FileUploadResult UploadToFileServer(string fileName, byte[] dataBuff)
@@ -306,22 +326,5 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
 }
 
 
-//F_Project  项目
-//F_Projector         项目负责人
-//F_CustomerName      客户名称
-//F_version          版本
-//F_CheckBox1          是否需要核价
-//F_CheckBox2          价格是否齐套
-//F_request          客户特殊要求
-//F_Explanation      配置说明
-//F_revision          修订说明  
-
-
-
-//F_masterial    物料
-//F_masterials  父物料
-//F_ora_Level  层级
-//F_qty   数量
-//F_qtys   父数量
 
 

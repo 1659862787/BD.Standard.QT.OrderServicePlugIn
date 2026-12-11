@@ -19,12 +19,14 @@ using Kingdee.K3.PLM.Common.Framework.Exceptions;
 using Kingdee.K3.PLM.STD.Common.BusinessEntity.EngineeringChange;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Linq;
 using System.Text;
 
 namespace BD.Standard.QT.OrderServicePlugIn
 {
+    [Description("【弃用】变更单下推帮助类")]
     public class PushHelper
     {
         public Context Context = null;

@@ -15,7 +15,7 @@ using System.ComponentModel;
 namespace BD.Standard.QT.OrderServicePlugIn.ECR_ECN
 {
     [Kingdee.BOS.Util.HotUpdate]
-    [Description("ECR-ECN(执行人分组)")]
+    [Description("【弃用】ECR-ECN(执行人分组)")]
     public class ECRBillFormPlugin : AbstractPLMBillPlugIn
     {
 
