@@ -78,20 +78,20 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                 foreach (DynamicObject bill in e.DataEntitys)
                 {
                     // 1. 单据须为审核状态
-                    if (!IsAudited(bill))
+                    if (Convert.ToString(bill["DocumentStatus"]) != "C")
                     {
                         logger.WriteLog("单据不是审核状态，跳过下推");
                         continue;
                     }
 
                     // 2. 复选框 F_CheckBox1 须勾选
-                    if (!Convert.ToBoolean(GetValue(bill, "F_CheckBox1", "CheckBox1")))
+                    if (!Convert.ToBoolean(bill["F_CheckBox1"]))
                     {
                         logger.WriteLog("未勾选 F_CheckBox1，跳过下推");
                         continue;
                     }
 
-                    DynamicObjectCollection entries = GetEntryCollection(bill);
+                    DynamicObjectCollection entries = bill[EntryKey] as DynamicObjectCollection;
                     if (entries == null || entries.Count == 0)
                     {
                         logger.WriteLog("树形单据体为空，跳过下推");
@@ -102,7 +102,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                     List<DynamicObject> rowsToPush = new List<DynamicObject>();
                     foreach (DynamicObject entry in entries)
                     {
-                        if (ToInt(GetValue(entry, LevelField)) != TargetLevel) continue;
+                        if (Convert.ToInt32(entry[LevelField]) != TargetLevel) continue;
 
                         if (!MaterialHasText(entry, config.MaterialTextField, logger))
                         {
@@ -133,18 +133,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
                 logger.WriteLog("ERROR: " + ex);
                 throw new KDBusinessException("", "选型清单下推失败：" + ex.Message);
             }
-        }
-
-        /// <summary>单据是否已审核（标准单据状态：C=已审核）</summary>
-        private static bool IsAudited(DynamicObject bill)
-        {
-            string status = Convert.ToString(GetValue(bill, "DocumentStatus", "FDocumentStatus"));
-            return string.Equals(status, "C", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static DynamicObjectCollection GetEntryCollection(DynamicObject bill)
-        {
-            return GetValue(bill, EntryKey, "TreeEntity") as DynamicObjectCollection;
         }
 
         /// <summary>
@@ -320,7 +308,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
             }
 
             logger.WriteLog(string.Format("单据 {0} 下推成功，明细行 {1} 行，目标单据 {2} 张",
-                Convert.ToString(GetValue(bill, "BillNo", "FBillNo")), rows.Count, targets.Length));
+                Convert.ToString(bill["BillNo"]), rows.Count, targets.Length));
         }
 
         private ConvertRuleElement ResolveConvertRule(string sourceFormId, string targetFormId, string ruleKey)
@@ -376,12 +364,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
             }
 
             return "未知错误";
-        }
-
-        private static int ToInt(object value)
-        {
-            long result;
-            return TryToLong(value, out result) ? (int)result : 0;
         }
 
         private static bool TryToLong(object value, out long result)
