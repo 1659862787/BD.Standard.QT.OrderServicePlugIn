@@ -105,6 +105,7 @@ if @formid='SelectionList'
 			'87af0bc0-46a4-4bcd-a564-14bbc49ff6ed' templateID,
 			'' CrmFieldName,        -- TODO 填写要修改的字段 apiName
 			'' CrmFieldValue,       -- TODO 填写目标值
+
 			'' TargetFormId,        -- TODO 填写下推目标单据 FormId
 			'' RuleKey,             -- 可空，空则取默认转换规则
 			'' MaterialTextField    -- TODO 填写物料文本字段标识
