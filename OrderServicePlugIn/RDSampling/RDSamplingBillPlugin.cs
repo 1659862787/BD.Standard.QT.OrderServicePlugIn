@@ -54,7 +54,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                 long bomId = Convert.ToInt64(bomObj["Id"]);
                 if (bomId == 0)
                 {
-                    logger.WriteLog("BeforeDoOperation：F_QT_BOM主键为0，跳过");
                     return;
                 }
 
@@ -62,7 +61,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                 DynamicObjectCollection entrys = this.View.Model.GetEntityDataObject(this.View.BusinessInfo.GetEntryEntity("F_QT_YFDY_DJT2"));
                 if (entrys == null || entrys.Count == 0)
                 {
-                    logger.WriteLog("BeforeDoOperation：明细体F_QT_YFDY_DJT2为空，跳过");
                     return;
                 }
 
@@ -77,9 +75,21 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
 
                     long materialId = Convert.ToInt64(material["Id"]);
                     //下拉框只处理101、102
-                    if (materialId == 0 || (zzfs != "101" && zzfs != "102"))
+                    if (materialId == 0 || (zzfs != "01" && zzfs != "02"))
                     {
                         continue;
+                    }
+                    else
+                    {
+                        //将下拉框的值转换为对应的组织编码
+                        if (zzfs == "01")
+                        {
+                            zzfs = "101";
+                        }
+                        else if (zzfs == "02")
+                        {
+                            zzfs = "102";
+                        }
                     }
 
                     //以当前BOM为根正查BOM树（子项按物料取最新已审核BOM，与“展开BOM并合并”逻辑一致），只回写命中物料的那条子项
@@ -120,7 +130,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                 if (e.Field.Key.EqualsIgnoreCase("F_QT_JCZLWL1"))
                 {
                     long fid = Convert.ToInt64(e.NewValue);
-                    logger.WriteLog("F_QT_JCZLWL1的fid：" + fid);
                     if (fid != Convert.ToInt64(e.OldValue))
                     {
                         DynamicObjectCollection dys = this.View.Model.GetEntityDataObject(this.View.BusinessInfo.GetEntryEntity("F_QT_YFDY_DJT2"));
@@ -177,7 +186,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                     DynamicObjectCollection dys = this.View.Model.GetEntityDataObject(this.View.BusinessInfo.GetEntryEntity("F_QT_YFDY_DJT2"));
                     dys.Clear();
                     string fid = number[0].ToString();
-                    logger.WriteLog("F_QT_JCZLWL1的fid：" + fid);
                     decimal bomNum = Convert.ToDecimal(this.View.Model.GetValue("F_QT_DYTS", 0));
 
                     DynamicObjectCollection boms = DBUtils.ExecuteDynamicObject(this.Context, string.Format($@"/*dialect*/select b.FMATERIALID from  T_PLM_PDM_BASE a 
@@ -193,7 +201,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                         int i = 0;
                         foreach (var item in dic)
                         {
-                            logger.WriteLog("写入明细行：" + item.Key + "，数量：" + item.Value);
                             this.View.Model.SetItemValueByID("F_QT_WL", item.Key, i);
                             this.View.Model.SetValue("F_QT_SL", Convert.ToDecimal(item.Value), i);
                             i++;
@@ -219,7 +226,6 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                 //存在子项数据
                 if (boms != null && boms.Count > 0)
                 {
-                    logger.WriteLog("存在子项数据，开始循环处理BOM明细");
                     foreach (DynamicObject bom in boms)
                     {
                         string bomid = bom["FMATERIALID"].ToString();
