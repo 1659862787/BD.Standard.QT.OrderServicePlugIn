@@ -10,7 +10,7 @@ using System.ComponentModel;
 namespace BD.Standard.QT.OrderServicePlugInTest.RDSampling
 {
     [HotUpdate]
-    [Description("预测单操作插件")]
+    [Description("生产订单操作插件")]
     public class PredictBillOperationPlugin : AbstractOperationServicePlugIn
     {
         public override void EndOperationTransaction(EndOperationTransactionArgs e)
