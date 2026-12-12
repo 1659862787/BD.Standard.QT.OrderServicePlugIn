@@ -35,12 +35,14 @@ namespace BD.Standard.QT.OrderServicePlugIn.RDSampling
                     return;
                 }
 
-                //判断保存操作触发
-                if (!e.Operation.FormOperation.Operation.EqualsIgnoreCase("Save"))
+                // 另一种更易读的写法
+                string currentOp = e.Operation.FormOperation.Operation;
+                if (!(currentOp.EqualsIgnoreCase("Save") || currentOp.EqualsIgnoreCase("Refresh")))
                 {
-                    logger.WriteLog("BeforeDoOperation：非保存操作，跳过。当前操作：" + e.Operation.FormOperation.Operation);
+                    logger.WriteLog("BeforeDoOperation：非保存或刷新操作，跳过。当前操作：" + currentOp);
                     return;
                 }
+
 
                 //1.获取基础资料F_QT_BOM，为空则不处理
                 DynamicObject bomObj = this.View.Model.GetValue("F_QT_BOM") as DynamicObject;
