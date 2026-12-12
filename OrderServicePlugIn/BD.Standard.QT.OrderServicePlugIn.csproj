@@ -144,7 +144,6 @@
     <Compile Include="Fxiaoke\FxiaokeClient.cs" />
     <Compile Include="Fxiaoke\PullFxiaokeProjectScheduleTask.cs" />
     <Compile Include="RDSampling\PredictBillOperationPlugin.cs" />
-    <Compile Include="RDSampling\RDSamplingBomSupplyOrgBillPlugin.cs" />
     <Compile Include="RDSampling\RDSamplingBillPlugin.cs" />
     <Compile Include="SaleOrder.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
