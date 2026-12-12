@@ -27,7 +27,7 @@ namespace BD.Standard.QT.OrderServicePlugIn.SelectionList
     ///   BD.Standard.QT.OrderServicePlugIn.SelectionList.SelectionListToCrmOperationPlugin,BD.Standard.QT.OrderServicePlugIn35
     /// </summary>
     [HotUpdate]
-    [Description("选型清单操作插件：按项目编码回写纷享销客CRM项目字段")]
+    [Description("选型清单审核操作插件：按项目编码回写纷享销客CRM项目字段")]
     public class SelectionListToCrmOperationPlugin : AbstractOperationServicePlugIn
     {
         /// <summary>CRM 项目对象上的“项目编号”字段 apiName（见纷享销客字段映射表）</summary>

@@ -10,7 +10,7 @@ using System.ComponentModel;
 namespace BD.Standard.QT.OrderServicePlugInTest.RDSampling
 {
     [HotUpdate]
-    [Description("生产订单操作插件")]
+    [Description("生产订单保存与删除操作插件")]
     public class MoBillOperationPlugin : AbstractOperationServicePlugIn
     {
         public override void EndOperationTransaction(EndOperationTransactionArgs e)
@@ -43,7 +43,7 @@ namespace BD.Standard.QT.OrderServicePlugInTest.RDSampling
                             //保存操作：回写已下退标识和下退单号
                             if (isSave)
                             {
-                                DBUtils.Execute(this.Context, $"update T_PLM_PDM_BASE_0 set F_QT_WB5='已下退',F_QT_WB6='{billno}'   where  FID={srcid}");
+                                DBUtils.Execute(this.Context, $"update T_PLM_PDM_BASE_0 set F_QT_WB5='已下推',F_QT_WB6='{billno}'   where  FID={srcid}");
                             }
 
                             //删除操作：清空已下退标识和下退单号
